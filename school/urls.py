@@ -22,6 +22,8 @@ urlpatterns = [
     path('',include('home.urls',namespace="home")),
     path('',include('student.urls',namespace="student")),
     path('',include('admin_.urls',namespace="admins")),
-    path('',include('usertable.urls',namespace='usertables'))
+    path('',include('usertable.urls',namespace='usertables')),
+    path('',include('teacher.urls',namespace='teacher')),
+    
 
 ]

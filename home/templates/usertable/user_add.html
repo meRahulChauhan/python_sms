@@ -1,41 +1,60 @@
-{%extends 'base.html'%}
-{%block title%} Add User {%endblock%}
-{%block content%}
-<div class="form-container">
-  <div class="form-box">
-      <form method="POST" >
-        {%csrf_token%}
-        <h2>Add User</h2>
-        
-        <div class="mb-3">
-          <label for="name" class="form-label">Name</label>
-          <input type="text" name="name" class="form-control" required>
+{% extends 'base.html' %}
+{% block title %}Add User{% endblock %}
+{% block content %}
+<div class="container ">
+  <div class="row justify-content-center">
+    <div class="col-md-6">
+      <div class="card shadow-sm">
+        <div class="card-header bg-dark text-white text-center">
+          <h2><i class="fas fa-user-plus"></i> Add User</h2>
         </div>
-        
-        <div class="mb-3">
-          <label for="email" class="form-label">Email</label>
-          <input type="email" name="email" class="form-control" required>
-        </div>
-        
-        <div class="mb-3">
-          <label for="password" class="form-label">Password</label>
-          <input type="password" name="password0" class="form-control" required>
-        </div>
-        <div class="mb-3">
-          <label for="password" class="form-label">Password</label>
-          <input type="password" name="password1" class="form-control" required>
-        </div>
+        <div class="card-body">
+          <form method="POST">
+            {% csrf_token %}
+            
+            <!-- Name Field -->
+            <div class="mb-3">
+              <label for="name" class="form-label">
+                <i class="fas fa-user"></i> Name
+              </label>
+              <input type="text" name="name" class="form-control" placeholder="Enter user name" required>
+            </div>
+            
+            <!-- Email Field -->
+            <div class="mb-3">
+              <label for="email" class="form-label">
+                <i class="fas fa-envelope"></i> Email
+              </label>
+              <input type="email" name="email" class="form-control" placeholder="Enter user email" required>
+            </div>
+            
+            <!-- Password Field -->
+            <div class="mb-3">
+              <label for="password0" class="form-label">
+                <i class="fas fa-key"></i> Password
+              </label>
+              <input type="password" name="password0" class="form-control" placeholder="Enter password" required>
+            </div>
+            
+            <!-- Confirm Password Field -->
+            <div class="mb-3">
+              <label for="password1" class="form-label">
+                <i class="fas fa-key"></i> Confirm Password
+              </label>
+              <input type="password" name="password1" class="form-control" placeholder="Confirm password" required>
+            </div>
 
-        <div class="mb-3">
-          <button type="submit" class="btn btn-success">Save</button> 
+            <!-- Save Button -->
+            <div class="d-grid gap-2">
+              <button type="submit" class="btn btn-success">
+                <i class="fas fa-save"></i> Save
+              </button>
+            </div>
+
+          </form>
         </div>
-  
-    </form>
+      </div>
+    </div>
   </div>
 </div>
-<div>
-</div>
-<script type="text/javascript">
-  
-</script>
-{%endblock%}
+{% endblock %}

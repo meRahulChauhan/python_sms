@@ -1,5 +1,6 @@
 from django.shortcuts import render,redirect
 from django.core.serializers import serialize
+from django.utils.timezone import now
 from .models import Student, StudentInfo, ParentInfo, Attendence, Subject, Fee
 from django.http import HttpRequest,HttpResponse,JsonResponse
 from django.core.paginator import Paginator
@@ -10,6 +11,7 @@ import re
 from .forms import StudentForm
 from admin_.models import EducationalBoard,EducationalYear        
 from home.models import Choice
+
 
 # Create your views here.
 #multiple string based name with multiple spaces
@@ -239,6 +241,9 @@ def studentInfo(request, pk):
         ):
             return JsonResponse({'gaurdian_error': 'Invalid gaurdian name'})
         mother_name=request.POST.get('mother').title()
+        if not (match_expression(expression_single, mother_name) or match_expression(expression_full, mother_name)):
+            return JsonResponse({'mother_name_error':True})
+        
         father_name=request.POST.get('father').title()
         if not (match_expression(expression_single, father_name) or match_expression(expression_full, father_name)):
             return JsonResponse({'father_name_error':True})
@@ -254,11 +259,11 @@ def studentInfo(request, pk):
             return JsonResponse({'address_error': 'Invalid address'})
 
         city = request.POST.get('city').title()
-        if not match_expression(expression_single, city):
-            return JsonResponse({'city_error': 'Invalid city name'})
-
+        if not (match_expression(expression_single, city) or match_expression(expression_full, city)):
+            return JsonResponse({'city_name_error':True})
+        
         district = request.POST.get('district').title()
-        if not match_expression(expression_single, district) or match_expression(expression_full, city):
+        if not (match_expression(expression_single, district) or match_expression(expression_full, city)):
             return JsonResponse({'district_error': 'Invalid district name'})
 
         postal = request.POST.get('postal')
@@ -266,8 +271,9 @@ def studentInfo(request, pk):
             return JsonResponse({'postal_error': 'Invalid postal code, must be 6 digits'})
 
         state = request.POST.get('state').title()
-        if not match_expression(expression_single, state) or  match_expression(expression_full, state):
-            return JsonResponse({'state_error': 'Invalid state name'})
+        if not (match_expression(expression_single, state) or match_expression(expression_full, state)):
+            return JsonResponse({'state_name_error':True})
+        
 
         country = request.POST.get('country').title()
         if not match_expression(expression_single, country) or match_expression(expression_full, country):
@@ -326,7 +332,7 @@ def student_profile(request, pk):
         has_info = False
 
     try:
-        parent=ParentInfo.objects.get(student_id=pk)
+        parent=ParentInfo.objects.filter(student_id=pk).last()
         parent_info=True
     except ParentInfo.DoesNotExist:
         parent=None
@@ -341,10 +347,11 @@ def student_profile(request, pk):
         'student_info_url': reverse('student:studentInfo', kwargs={'pk': pk}) }
     return render(request, 'student/student_profile.html',context )
 
+
 def studentInfoUpdate(request,pk):
     student=Student.objects.get(pk=pk)
-    studentInfo=StudentInfo.objects.get(student_id=pk)
-    parentInfo=ParentInfo.objects.get(student_id=pk)
+    studentInfo=StudentInfo.objects.filter(student_id=pk).last()
+    parentInfo=ParentInfo.objects.filter(student_id=pk).last()
 
     gender = dob = gaurdian = address = city = district = postal = state = country = None
 
@@ -376,13 +383,12 @@ def studentInfoUpdate(request,pk):
         address = request.POST.get('address').title()
         if not address:
             return JsonResponse({'address_error': 'Invalid address'})
-
         city = request.POST.get('city').title()
-        if not match_expression(expression_single, city):
-            return JsonResponse({'city_error': 'Invalid city name'})
-
+        if not (match_expression(expression_single, city) or match_expression(expression_full, city)):
+            return JsonResponse({'city_name_error':True})
+        
         district = request.POST.get('district').title()
-        if not match_expression(expression_single, district) or match_expression(expression_full, city):
+        if not (match_expression(expression_single, district) or match_expression(expression_full, city)):
             return JsonResponse({'district_error': 'Invalid district name'})
 
         postal = request.POST.get('postal')
@@ -390,9 +396,9 @@ def studentInfoUpdate(request,pk):
             return JsonResponse({'postal_error': 'Invalid postal code, must be 6 digits'})
 
         state = request.POST.get('state').title()
-        if not (match_expression(expression_single, state) or  match_expression(expression_full, state)):
-            return JsonResponse({'state_error': 'Invalid state name'})
-
+        if not (match_expression(expression_single, state) or match_expression(expression_full, state)):
+            return JsonResponse({'state_name_error':True})
+        
         country = request.POST.get('country').title()
         if not match_expression(expression_single, country) or match_expression(expression_full, country):
             return JsonResponse({'country_error': 'Invalid country name'})
@@ -400,7 +406,7 @@ def studentInfoUpdate(request,pk):
         print(f"Gender: {gender}, DOB: {dob}, gaurdian: {gaurdian}, Address: {address}, "
               f"City: {city}, District: {district}, Postal: {postal}, State: {state}, Country: {country}")
         try:
-            exist_email=ParentInfo.objects.filter(email=email).exclude(student_id=pk).first()
+            exist_email=ParentInfo.objects.filter(email=email).exclude(student_id=pk).last()
             if exist_email:
                 return JsonResponse({'email_exist':True})
             else:
@@ -439,3 +445,54 @@ def studentInfoUpdate(request,pk):
         'gender':Choice.gender_choice
     }
     return render(request,'student/student_info_form_update.html',context)
+
+def mark_class_attendance(request, class_name):
+    if request.method == 'POST':
+        students = Student.objects.filter(student_class=class_name)
+
+        for student in students:
+            attendance_status = request.POST.get(f"attendance_{student.pk}")
+            print(f"Attendance for {student.name}: {attendance_status}")
+            
+            today = now().date()
+            exist_record = Attendence.objects.filter(student_id=student, attendance_date=today).first()
+            
+            if exist_record:
+                return JsonResponse({'attendence already done':True})
+            else:
+                if attendance_status:
+                    Attendence.objects.create(
+                        student_id=student,
+                        attendance_date=now().date(),
+                        attendance_status=attendance_status
+                    )
+               
+        return JsonResponse({'success': True})
+
+    else:
+        # Prepare context for the GET request
+        choice = Choice.attendance
+        AS = [k for k in choice]  # Use list comprehension for simplicity
+
+        context = {
+            'students': Student.objects.filter(student_class=class_name),
+            'absent': AS[0],
+            'present': AS[1],
+            'leave': AS[2],
+        }
+        return render(request, 'student/mark_attendance.html', context)
+
+def attendance_main_page(request):
+    context={
+        'class_n':Choice.class_choice
+    }
+    return render(request,'student/attendence_link.html',context)
+def student_main_page(request):
+    student=Student.objects.all()
+    context={
+        'class_n':Choice.class_choice,
+        'student':student
+    }
+    return render(request,'student/student_link.html',context)
+def grade(request):
+    pass

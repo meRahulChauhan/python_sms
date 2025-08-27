@@ -4,6 +4,7 @@ from django.core.serializers import serialize
 from django.shortcuts import render ,redirect
 from django.urls import reverse 
 from django.template import loader
+from home.models import Choice
 from django.http import JsonResponse,HttpResponse,HttpResponseRedirect
 #import student list from student model
 from student.models import Student
@@ -77,7 +78,7 @@ def user_query(request):
         except Exception as e:
             print('error occured ',e)
             return JsonResponse({'error ':str(e)})
-    return render(request, 'home/index.html')
+    return render(request, 'home/index.html',{'data':Choice.types})
 
 def stateless(request):
 	return HttpResponse("hello! Django is working well")
@@ -224,7 +225,6 @@ def user_update(request,pk):
           
     return render(request, 'usertable/user_update.html',{'usr':usr})
 
-
 def login(request):
     if request.method=='POST':
         email=request.POST.get('email')
@@ -275,3 +275,5 @@ def login(request):
                 return JsonResponse({'error':str(e)})
     return render(request,'home/login.html')
 #dashboard views
+def view_query(request):
+    query=Quer

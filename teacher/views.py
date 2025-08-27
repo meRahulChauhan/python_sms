@@ -1,3 +1,10 @@
+from django.http import JsonResponse
 from django.shortcuts import render
-
-# Create your views here.
+from .models import teacher
+import re 
+def teacher_view(request):
+    Teacher=teacher.objects.all()
+    context={
+        'teacher':Teacher
+    }
+    return render(request,'teacher/teacher_view.html',context) 

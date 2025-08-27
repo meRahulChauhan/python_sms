@@ -34,7 +34,7 @@ def Education_board_add(request):
             try:
                 education_board_obj=EducationalBoard.objects.create(name=name)
                 education_board_obj.save()
-                return JsonResponse({'successfully boardname added':True})
+                return redirect('admins:board_list')
             except Exception as e:
                 return JsonResponse({'Exception Occured':str(e)})
     
@@ -61,7 +61,7 @@ def Education_board_update(request,pk):
             try:
                 education_board.name=name
                 education_board.save()
-                return JsonResponse({'successfully boardname added':True})
+                return redirect('admins:board_list')
             except Exception as e:
                 return JsonResponse({'Exception Occured':str(e)})
     
@@ -83,7 +83,7 @@ def Education_year_add(request):
             try:
                 new_year = EducationalYear.objects.create(year=year)
                 new_year.save()
-                return JsonResponse({'successfully year added': True})
+                return redirect('admins:year_view')
             except Exception as e:
                 return JsonResponse({'Exception Occured': str(e)})
         else:
@@ -106,7 +106,7 @@ def Education_year_update(request,pk):
             try:
                 y.year=year
                 y.save()
-                return JsonResponse({'successfully year Updated': True})
+                return  redirect('admins:year_view')
             except Exception as e:
                 return JsonResponse({'Exception Occured': str(e)})
         else:
@@ -138,7 +138,7 @@ def Exam_add(request):
                 try:
                     ex=Exam.objects.create(name=name,exam_type=exam_type)
                     ex.save()
-                    return JsonResponse({'success':True})
+                    return  redirect('admins:exam_view')
                 except Exception as e:
                     return JsonResponse({'error:':str(e)})    
             else:                

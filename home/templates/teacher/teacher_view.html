@@ -1,0 +1,52 @@
+{%extends 'base.html'%}
+{%block title%} Teacher List {%endblock%}
+{%block content%}
+
+<div class="container py-5">
+    <!-- Heading -->
+    <div class="bg-dark text-center text-white py-3 rounded">
+        <h1 class="h4">
+            <i class="fas fa-chalkboard-teacher me-2"></i>Teacher List
+        </h1>
+    </div>
+
+    <!-- Table -->
+    <div class="table-responsive my-4">
+        <table class="table table-bordered table-hover align-middle">
+            <thead class="table-dark text-center">
+                <tr>
+                    <th scope="col"><i class="fas fa-list-ol"></i> S.No.</th>
+                    <th scope="col"><i class="fas fa-id-card"></i> ID</th>
+                    <th scope="col"><i class="fas fa-user"></i> Name</th>
+                    <th scope="col"><i class="fas fa-toggle-on"></i> Active</th>
+                    <th scope="col"><i class="fas fa-envelope"></i> Email</th>
+                </tr>
+            </thead>
+            <tbody class="text-left">
+                {%for t in teacher%}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td>{{ t.teacher_id }}</td>
+                    <td>
+                        <i class="fas fa-user-graduate me-1"></i>{{ t.name }}
+                    </td>
+                    <td>
+                        {% if t.is_active %}
+                        <span class="badge bg-success">
+                            <i class="fas fa-check-circle"></i> Active
+                        </span>
+                        {% else %}
+                        <span class="badge bg-danger">
+                            <i class="fas fa-times-circle"></i> Inactive
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td>{{ t.email }}</td>
+                </tr>
+                {%endfor%}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{%endblock%}

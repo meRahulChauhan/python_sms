@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% block title %} Select class {% endblock %}
+{% block content %}
+<div class="container my-5">
+    <h1 class="text-center mb-4">Student</h1>
+    <div class="row gy-2">
+        {% for class, label in class_n.items %}
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm hover-effect">
+                <div class="card-body text-center p-3">
+                    <a href="{% url 'student:student_by_class' class %}" 
+                       class="text-decoration-none text-dark fw-bold link-hover">
+                        <h5 class="text-primary fw-bold mb-2">{{ label }}</h5>
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+        {% if student %}
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm hover-effect">
+                <div class="card-body text-center p-3">
+                    <a href="{% url 'student:student_list'%}" 
+                       class="text-decoration-none text-dark fw-bold link-hover">
+                        <h5 class="text-primary fw-bold mb-2">All Student</h5>
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+    .hover-effect:hover {
+        transform: scale(1.05); /* Slight scaling on hover */
+        transition: all 0.3s ease-in-out;
+    }
+
+    .link-hover:hover {
+        color: #0d6efd !important; /* Bootstrap Primary Color */
+    }
+
+    .card {
+        border-radius: 12px; /* Smooth rounded corners */
+    }
+
+    .card-body {
+        padding: 15px; /* Compact and clean spacing */
+    }
+
+    .card h5 {
+        font-size: 1.25rem; /* Larger and prominent font size for class name */
+        font-weight: 700; /* Bold font weight */
+    }
+
+    .card p {
+        font-size: 0.85rem; /* Compact font for inline status */
+        line-height: 1.5; /* Ensure proper spacing */
+    }
+</style>
+{% endblock %}

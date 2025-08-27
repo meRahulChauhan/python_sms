@@ -51,7 +51,6 @@ class StudentInfo(models.Model):
     postal_code=models.CharField(max_length=6,blank=True)
     state=models.CharField(max_length=64,null=True)
     country=models.CharField(max_length=64,null=True)
-    
     def __str__(self):
         return f"{self.student_id}"
     class Meta:
