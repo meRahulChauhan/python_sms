@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block title %}Attendance{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <h2 class="text-center mb-4 text-primary fw-bold">
+        <i class="fas fa-users me-2"></i>Select Class and Mark Attendance
+    </h2>
+
+    <div class="row gy-3">
+        {% for class, label in class_n.items %}
+        <div class="col-6 col-md-3">
+            <div class="card class-card shadow-sm border-0">
+                <div class="card-body text-center">
+                    <a href="{% url 'student:mark_class_attendance' class %}" 
+                       class="stretched-link text-decoration-none">
+                        <!-- Class Icon -->
+                        <i class="fas fa-chalkboard text-secondary fa-2x mb-2"></i>
+                        <h6 class="fw-bold text-dark">{{ label }}</h6>
+                     <!--   <p class="mb-0 small mt-2">
+                            <span class="text-success fw-semibold">✔ Present: {{ present_count }}</span><br>
+                            <span class="text-danger fw-semibold">✘ Absent</span><br>
+                            <span class="text-muted fw-semibold">➖ On Leave</span>
+                        </p> -->
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<style>
+    .class-card {
+        border-radius: 12px;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .class-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 0.5rem 1rem rgba(0,0,0,.15);
+    }
+    .card-body {
+        padding: 1.25rem;
+    }
+    .card-body h6 {
+        font-size: 1rem;
+        margin-top: .5rem;
+    }
+    .card-body p {
+        font-size: 0.85rem;
+        line-height: 1.5;
+    }
+</style>
+{% endblock %}
+

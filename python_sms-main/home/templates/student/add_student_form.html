@@ -1,0 +1,50 @@
+from django.http import JsonResponse
+from django.shortcuts import render
+from django.core.exceptions import ObjectDoesNotExist
+
+def add_student(request):
+    student_class = Choice.class_choice
+    education_board = EducationalBoard.objects.all()
+    educational_year = EducationalYear.objects.all()
+
+    if request.method == 'POST':
+        board_name = request.POST.get('board_name')
+        class_name = request.POST.get('class_name')
+        email = request.POST.get('email')
+
+        if Student.objects.filter(email=email).exists():
+            return JsonResponse({'email_exist': True})
+
+        if request.POST.get('name') == "":
+            return JsonResponse({'name_error': True})
+        else:
+            name = request.POST.get('name')
+            if name is not None:
+                if match_expression(expression_single, name) or match_expression(expression_full, name):
+                    name = re.sub(r'\s+', ' ', name).strip().title()
+                else:
+                    return JsonResponse({'name_error': True})
+
+        try:
+            educational_board_obj = EducationalBoard.objects.get(pk=board_name)
+
+            new_student = Student.objects.create(
+                educational_Board_id=educational_board_obj,
+                year=EducationalYear.objects.first(),
+                name=name,
+                student_class=class_name,
+                email=email,
+                status='PB'
+            )
+            return JsonResponse({'success': True, 'student_id': new_student.student_id})
+        except ObjectDoesNotExist:
+            return JsonResponse({'error': 'Educational Board does not exist.'})
+        except Exception as e:
+            return JsonResponse({'error': str(e)}, safe=False)
+
+    context = {
+        'education_board': education_board,
+        'student_class': student_class,
+        'educational_year': educational_year
+    }
+    return render(request, 'student/student_form.html', context)

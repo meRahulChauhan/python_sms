@@ -1,0 +1,2334 @@
+
+
+================================================================================
+ FILE: py.py
+================================================================================
+
+import os
+
+# --- CONFIGURATION ---
+PROJECT_DIR = '.'  # Fixed: Use current directory (where you run the script)
+OUTPUT_FILE = 'full_project_code.txt'
+VALID_EXTENSIONS = ('.py', '.html', '.js')
+IGNORE_LIST = ['settings.py', 'asgi.py', 'wsgi.py', 'manage.py', '__init__.py']
+IGNORE_DIRS = ['__pycache__', 'migrations', 'env', 'venv', '.git', 'static', 'templates']  # Added common ignores
+
+def merge_project_files():
+    with open(OUTPUT_FILE, 'w', encoding='utf-8') as outfile:
+        file_count = 0
+        for root, dirs, files in os.walk(PROJECT_DIR):
+            # Skip ignored directories
+            dirs[:] = [d for d in dirs if d not in IGNORE_DIRS]
+            
+            for file in files:
+                if file.endswith(VALID_EXTENSIONS) and file not in IGNORE_LIST:
+                    file_path = os.path.join(root, file)
+                    rel_path = os.path.relpath(file_path, PROJECT_DIR)  # Cleaner path
+                    
+                    outfile.write(f"\n\n{'='*80}\n")
+                    outfile.write(f" FILE: {rel_path}\n")
+                    outfile.write(f"{'='*80}\n\n")
+                    
+                    try:
+                        with open(file_path, 'r', encoding='utf-8') as infile:
+                            content = infile.read()
+                            if content.strip():  # Only write if file has content
+                                outfile.write(content)
+                                file_count += 1
+                            else:
+                                outfile.write("# [Empty file]\n")
+                    except Exception as e:
+                        outfile.write(f"# Error reading file: {e}\n")
+    
+    print(f"Success! Merged {file_count} files into {OUTPUT_FILE}")
+
+if __name__ == "__main__":
+    merge_project_files()
+
+
+================================================================================
+ FILE: exams/apps.py
+================================================================================
+
+from django.apps import AppConfig
+
+
+class ExamsConfig(AppConfig):
+    default_auto_field = 'django.db.models.BigAutoField'
+    name = 'exams'
+
+
+================================================================================
+ FILE: exams/models.py
+================================================================================
+
+# exams/models.py
+
+from django.db import models
+from django.utils import timezone
+from django.core.validators import MinValueValidator, MaxValueValidator
+from home.models import Choice
+from student.models import Student, Subject_data,Subject
+from admin_.models import Exam
+
+from django.db import models
+from django.utils import timezone
+from django.core.validators import MinValueValidator, MaxValueValidator
+from home.models import Choice
+from student.models import Student, Subject_data  # ← Change to Subject_data
+from admin_.models import Exam
+
+class AdmitCard(models.Model):
+    exam_id = models.ForeignKey(Exam, on_delete=models.CASCADE, db_column='exam_id_id')
+    student_id = models.ForeignKey(Student, on_delete=models.CASCADE, db_column='student_id_id')
+
+    class Meta:
+        db_table = 'AdmitCard'
+        unique_together = ('exam_id', 'student_id')
+
+    def __str__(self):
+        return f"Admit Card: {self.student_id.name} for {self.exam_id.name}"
+
+class Result(models.Model):
+    exam_id = models.ForeignKey(Exam, on_delete=models.CASCADE, db_column='exam_id_id')
+    student_id = models.ForeignKey(Student, on_delete=models.CASCADE, db_column='student_id_id')
+    subject_id = models.ForeignKey(Subject, on_delete=models.CASCADE, db_column='subject_id_id')
+    attendance_status = models.CharField(max_length=10, choices=Choice.attendance, default='p')
+    marks = models.IntegerField(
+        validators=[MinValueValidator(0), MaxValueValidator(200)],
+        help_text="Enter 0 if absent"
+    )
+
+    class Meta:
+        db_table = 'Result'
+        unique_together = ('exam_id', 'subject_id', 'student_id')
+        verbose_name = 'Result'
+        verbose_name_plural = 'Results'
+
+    def __str__(self):
+        absent = " (Absent)" if self.attendance_status == 'a' else ""
+        return f"{self.student_id.name} - {self.subject_id.subject}: {self.marks}{absent}"
+
+    def save(self, *args, **kwargs):
+        if self.attendance_status == 'a':
+            self.marks = 0
+        super().save(*args, **kwargs)
+
+class SubjectSchedule(models.Model):
+    exam = models.ForeignKey(Exam, on_delete=models.CASCADE, related_name='subject_schedules')
+    subject = models.ForeignKey(Subject, on_delete=models.CASCADE)
+    exam_date = models.DateField(help_text="Date when this subject exam will be held")
+    start_time = models.TimeField(help_text="Start time")
+    end_time = models.TimeField(help_text="End time")
+    room = models.CharField(max_length=50, blank=True, help_text="Exam room (optional)")
+
+    class Meta:
+        db_table = 'SubjectSchedule'
+        unique_together = ('exam', 'subject')
+        ordering = ['exam_date', 'start_time']
+
+    def __str__(self):
+        return f"{self.subject.subject} - {self.exam.name} on {self.exam_date}"        
+
+================================================================================
+ FILE: exams/tests.py
+================================================================================
+
+from django.test import TestCase
+
+# Create your tests here.
+
+
+================================================================================
+ FILE: exams/admin.py
+================================================================================
+
+# exams/admin.py
+
+from django.contrib import admin
+from django.urls import reverse
+from django.utils.html import format_html
+from .models import AdmitCard, Result,SubjectSchedule
+from student.models import Subject  # Important: Import Subject model
+
+
+@admin.register(AdmitCard)
+class AdmitCardAdmin(admin.ModelAdmin):
+    list_display = ('student_link', 'exam_link')
+    list_filter = ('exam_id__name', 'exam_id__date')
+    search_fields = ('student_id__name', 'student_id__email', 'exam_id__name')
+    autocomplete_fields = ('student_id', 'exam_id')
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related('student_id', 'exam_id')
+
+    def student_link(self, obj):
+        if not obj:
+            return "-"
+        url = reverse('admin:student_student_change', args=[obj.student_id.pk])
+        return format_html('<a href="{}">{}</a>', url, obj.student_id.name)
+    student_link.short_description = 'Student'
+
+    def exam_link(self, obj):
+        if not obj:
+            return "-"
+        url = reverse('admin:admin__exam_change', args=[obj.exam_id.pk])
+        return format_html('<a href="{}">{}</a>', url, obj.exam_id.name)
+    exam_link.short_description = 'Exam'
+
+
+@admin.register(Result)
+class ResultAdmin(admin.ModelAdmin):
+    list_display = ('student_link', 'exam_link', 'subject_display', 'marks', 'attendance_status')
+    list_filter = ('exam_id__name', 'exam_id__date', 'attendance_status')
+    search_fields = ('student_id__name', 'student_id__email', 'subject_id__subject', 'exam_id__name')
+    autocomplete_fields = ('exam_id', 'student_id')
+    fields = ('exam_id', 'student_id', 'subject_id', 'attendance_status', 'marks')
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related('student_id', 'exam_id', 'subject_id')
+
+    # Pretty display columns
+    def student_link(self, obj):
+        if not obj:
+            return "-"
+        url = reverse('admin:student_student_change', args=[obj.student_id.pk])
+        return format_html('<a href="{}">{}</a>', url, obj.student_id.name)
+    student_link.short_description = 'Student'
+
+    def exam_link(self, obj):
+        if not obj:
+            return "-"
+        url = reverse('admin:admin__exam_change', args=[obj.exam_id.pk])
+        return format_html('<a href="{}">{}</a>', url, obj.exam_id.name)
+    exam_link.short_description = 'Exam'
+
+    def subject_display(self, obj):
+        return obj.subject_id.subject if obj and obj.subject_id else "-"
+    subject_display.short_description = 'Subject'
+
+    #only required subject for sam estudent appears
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        if db_field.name == "subject_id":
+            # Check if we're adding a new result and student is pre-selected via URL
+            if request.path.endswith('/add/'):
+                student_id = request.GET.get('student_id') or request.POST.get('student_id')
+                if student_id:
+                    kwargs["queryset"] = Subject.objects.filter(student_id_id=student_id).order_by('subject')
+                else:
+                    # No student selected yet → show empty dropdown
+                    kwargs["queryset"] = Subject.objects.none()
+            # For editing existing result, show all (or current one)
+        return super().formfield_for_foreignkey(db_field, request, **kwargs)
+
+    # Optional: Direct link to add result for a specific student
+    def get_urls(self):
+        from django.urls import path
+        urls = super().get_urls()
+        custom_urls = [
+            path('add/<int:student_id>/', self.admin_site.admin_view(self.add_result_for_student),
+                 name='exams_result_add_for_student'),
+        ]
+        return custom_urls + urls
+
+    def add_result_for_student(self, request, student_id):
+        """Redirect to add page with student pre-filled"""
+        from django.shortcuts import redirect
+        return redirect(f"{reverse('admin:exams_result_add')}?student_id={student_id}")
+    
+@admin.register(SubjectSchedule)
+class SubjectScheduleAdmin(admin.ModelAdmin):
+    list_display = ('exam', 'subject_display', 'exam_date', 'start_time', 'end_time', 'room')
+    list_filter = ('exam__name', 'exam_date')
+    search_fields = ('subject__subject', 'exam__name')
+    autocomplete_fields = ('exam', 'subject')
+
+    def subject_display(self, obj):
+        return obj.subject.subject
+    subject_display.short_description = 'Subject'
+
+================================================================================
+ FILE: exams/views.py
+================================================================================
+
+# exams/views.py
+
+from django.shortcuts import render,redirect, get_object_or_404
+from django.contrib.auth.decorators import login_required
+from django.contrib import messages
+from student.models import Student, Subject
+from .models import Exam, Result,AdmitCard
+from django.contrib.admin.views.decorators import staff_member_required
+from .forms import SubjectScheduleForm
+
+
+@login_required
+def student_result_report(request, student_id, exam_id=None):
+    student = get_object_or_404(Student, pk=student_id)
+    if exam_id:
+        exam = get_object_or_404(Exam, pk=exam_id)
+    else:
+        exam = Exam.objects.order_by('-date').first()
+        if not exam:
+            messages.error(request, "No exams have been created yet.")
+            return render(request, 'exams/no_exam.html', {'student': student})
+    student_subjects = Subject.objects.filter(student_id_id=student.pk).order_by('subject')
+
+    result_data = []
+    total_obtained = 0
+    total_max = 100 * student_subjects.count() 
+
+    for subj in student_subjects:
+        subject_name = subj.subject
+
+        result = Result.objects.filter(
+            exam_id=exam,
+            student_id=student,
+            subject_id=subj
+        ).first()
+
+        if result:
+            if result.attendance_status == 'a':
+                obtained = 0
+            else:
+                obtained = result.marks
+        else:
+            obtained = 0
+
+        result_data.append({
+            'subject': subject_name,
+            'total_marks': 100,  # You can make this dynamic later if needed
+            'obtained_marks': obtained,
+            'is_absent': (obtained == 0 and (result and result.attendance_status == 'a'))
+        })
+
+        total_obtained += obtained
+
+    # Calculate percentage
+    percentage = round((total_obtained / total_max * 100), 2) if total_max > 0 else 0
+
+    context = {
+        'student': student,
+        'exam': exam,
+        'results': result_data,
+        'total_obtained': total_obtained,
+        'total_max': total_max,
+        'percentage': percentage,
+    }
+
+    return render(request, 'exams/student_result_report.html', context)
+
+
+@staff_member_required
+def result_list(request):
+    students = Student.objects.all().order_by('name')
+    # Get latest exam for context (optional)
+    latest_exam = Exam.objects.order_by('-date').first()
+    context = {
+        'students': students,
+        'latest_exam': latest_exam,
+    }
+    return render(request, 'exams/result_list.html', context)
+
+
+# 2. Admit Card Generation Page
+@staff_member_required
+def generate_admit_cards(request):
+    exams = Exam.objects.all().order_by('-date')
+
+    if request.method == 'POST':
+        exam_id = request.POST.get('exam')
+        if not exam_id:
+            messages.error(request, "Please select an exam.")
+        else:
+            exam = get_object_or_404(Exam, pk=exam_id)
+            students = Student.objects.all()  # You can filter by class later if needed
+            created_count = 0
+            for student in students:
+                obj, created = AdmitCard.objects.get_or_create(
+                    exam_id=exam,
+                    student_id=student
+                )
+                if created:
+                    created_count += 1
+            messages.success(request, f"Successfully generated {created_count} admit cards for {exam.name}.")
+            return redirect('exams:generate_admit_cards')
+
+    context = {
+        'exams': exams,
+    }
+    return render(request, 'exams/generate_admit_cards.html', context)
+
+@staff_member_required  # Only admin/staff can access
+def add_subject_schedule(request):
+    if request.method == 'POST':
+        form = SubjectScheduleForm(request.POST)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Subject schedule added successfully!")
+            return redirect('exams:add_subject_schedule')
+    else:
+        form = SubjectScheduleForm()
+
+    return render(request, 'exams/add_subject_schedule.html', {'form': form})
+
+================================================================================
+ FILE: exams/forms.py
+================================================================================
+
+# exams/forms.py
+from django import forms
+from .models import SubjectSchedule
+from student.models import Subject_data
+
+class SubjectScheduleForm(forms.ModelForm):
+    class Meta:
+        model = SubjectSchedule
+        fields = ['exam', 'subject', 'exam_date', 'start_time', 'end_time', 'room']
+        widgets = {
+            'exam_date': forms.DateInput(attrs={'type': 'date'}),
+            'start_time': forms.TimeInput(attrs={'type': 'time'}),
+            'end_time': forms.TimeInput(attrs={'type': 'time'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # THIS LINE FIXES THE ERROR
+        self.fields['subject'].label_from_instance = lambda obj: f"{obj.subject_name} ({obj.class_name})"
+
+
+================================================================================
+ FILE: exams/urls.py
+================================================================================
+
+# exams/urls.py
+
+from django.urls import path
+from . import views
+
+app_name = 'exams'
+
+urlpatterns = [
+    path('result/report/<int:student_id>/', views.student_result_report, name='student_result_report'),
+    path('result/report/<int:student_id>/<int:exam_id>/', views.student_result_report, name='student_result_report_exam'),
+    path('result/list/', views.result_list, name='result_list'),
+    path('admitcard/generate/', views.generate_admit_cards, name='generate_admit_cards'),
+    path('subjectschedule/add/', views.add_subject_schedule, name='add_subject_schedule'),
+
+]
+
+================================================================================
+ FILE: school/urls.py
+================================================================================
+
+"""
+URL configuration for school project.
+
+The `urlpatterns` list routes URLs to views. For more information please see:
+    https://docs.djangoproject.com/en/5.0/topics/http/urls/
+Examples:
+Function views
+    1. Add an import:  from my_app import views
+    2. Add a URL to urlpatterns:  path('', views.home, name='home')
+Class-based views
+    1. Add an import:  from other_app.views import Home
+    2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
+Including another URLconf
+    1. Import the include() function: from django.urls import include, path
+    2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
+"""
+from django.contrib import admin
+from django.urls import path,include 
+
+urlpatterns = [
+    path('admin/', admin.site.urls),
+    path('',include('home.urls',namespace="home")),
+    path('',include('student.urls',namespace="student")),
+    path('',include('admin_.urls',namespace="admins")),
+    path('',include('usertable.urls',namespace='usertables')),
+    path('',include('teacher.urls',namespace='teacher')),
+    path('', include('exams.urls', namespace='exams')), 
+    
+
+]
+
+================================================================================
+ FILE: admin_/apps.py
+================================================================================
+
+from django.apps import AppConfig
+
+
+class AdminConfig(AppConfig):
+    default_auto_field = 'django.db.models.BigAutoField'
+    name = 'admin_'
+
+
+================================================================================
+ FILE: admin_/models.py
+================================================================================
+
+from django.db import models
+from django.utils import timezone
+from home.models import Choice
+# Create your models here.
+class EducationalBoard(models.Model):
+    education_Board_id=models.AutoField(primary_key=True)
+    name=models.CharField(max_length=100,default='')
+    def __str__(self):
+        return(f'{self.name}')
+    class Meta:
+        db_table='EducationalBoard'
+class EducationalYear(models.Model):
+    education_year_id=models.AutoField(primary_key=True)
+    year=models.CharField(max_length=32,default='')
+    def __str__(self):
+        return(f'{self.year}')
+    class Meta:
+        db_table='EducationalYear'
+
+
+class Exam(models.Model):
+    Exam_id=models.AutoField(primary_key=True)
+    name=models.CharField(max_length=32)
+    exam_type=models.CharField(max_length=32)
+    date=models.DateTimeField(default=timezone.now)
+    def __str__(self):
+        return f"{self.name} "
+    class Meta:
+        db_table='Exam'
+
+================================================================================
+ FILE: admin_/tests.py
+================================================================================
+
+from django.test import TestCase
+
+# Create your tests here.
+
+
+================================================================================
+ FILE: admin_/admin.py
+================================================================================
+
+from django.contrib import admin
+from .models import EducationalBoard, EducationalYear,Exam
+class EducationalBoardAdmin(admin.ModelAdmin):
+    list_display = ('education_Board_id', 'name')
+    search_fields = ('name',)
+    
+class EducationalYearAdmin(admin.ModelAdmin):
+    list_display = ('education_year_id', 'year')
+    search_fields = ('year',)
+class ExamAdmin(admin.ModelAdmin):
+    list_display = ('Exam_id', 'name', 'exam_type', 'date')
+    search_fields = ('name', 'exam_type')
+    list_filter = ('date',)
+
+admin.site.register(Exam, ExamAdmin)
+admin.site.register(EducationalBoard, EducationalBoardAdmin)
+admin.site.register(EducationalYear, EducationalYearAdmin)
+
+
+================================================================================
+ FILE: admin_/views.py
+================================================================================
+
+from django.shortcuts import render,redirect
+from django.http import JsonResponse
+import re
+from .models import EducationalBoard,EducationalYear,Exam
+# Create your views here.
+#multiple string based name with multiple spaces
+expression_full=r"^[a-zA-Z]+(\s[a-zA-Z]+)*\s[a-zA-Z]+$"
+date_range = r'\b\d{4}-\d{4}\b'
+#single name with no space
+expression_single=r"^[a-zA-Z]+$"
+#single number 
+expression_number=r"^[0-9]+$"
+#function for matching expression that return t/f based on condition
+
+def match_expression(expression,string_data):
+    string_data= re.sub(r'\s+', ' ', string_data).strip()
+    return bool(re.match(expression,string_data))
+
+def Education_board_view(request):
+    education_board=EducationalBoard.objects.all()
+    return render(request,'board/education_board_view.html',{'board_list':education_board})
+
+def Education_board_add(request):
+    education_board=EducationalBoard.objects.all()
+    if request.method=='POST':
+        if request.POST.get('name')=="":
+            return JsonResponse({'name_error':True})
+        else:
+            name=request.POST.get('name')
+            if match_expression(expression_full,name) or match_expression(expression_single,name):
+                name=name.title()
+            else:
+                return JsonResponse({'name_error':True})
+            try:
+                education_board_obj=EducationalBoard.objects.create(name=name)
+                education_board_obj.save()
+                return redirect('admins:board_list')
+            except Exception as e:
+                return JsonResponse({'Exception Occured':str(e)})
+    
+    return render(request,'board/education_board_add.html',{'board':education_board})
+
+def Education_board_delete(request,pk):
+    education_board=EducationalBoard.objects.get(pk=pk)
+    if request.method=='POST':
+        education_board.delete()
+        return redirect('admins:board_list')
+    return render(request,'board/education_board_delete.html',{'education_board':education_board})
+
+def Education_board_update(request,pk):
+    education_board=EducationalBoard.objects.get(pk=pk)
+    if request.method=='POST':
+        if request.POST.get('name')=="":
+            return JsonResponse({'name_error':True})
+        else:
+            name=request.POST.get('name')
+            if match_expression(expression_full,name) or match_expression(expression_single):
+                name=name.title()
+            else:
+                return JsonResponse({'name_error':True})
+            try:
+                education_board.name=name
+                education_board.save()
+                return redirect('admins:board_list')
+            except Exception as e:
+                return JsonResponse({'Exception Occured':str(e)})
+    
+    return render(request,'board/education_board_update.html',{'board_name':education_board})
+
+def Education_year_view(request):
+    year_view=EducationalYear.objects.all()
+    return render(request,'board/educational_year_view.html',{'year_view':year_view})
+
+def Education_year_add(request):
+    year_list = EducationalYear.objects.all()
+    if request.method == 'POST':
+        year = request.POST.get('name')
+        print("Year received:", year)  # Debugging line
+        if not year:
+            return JsonResponse({'year_error': True})
+        
+        if match_expression(date_range, year):
+            try:
+                new_year = EducationalYear.objects.create(year=year)
+                new_year.save()
+                return redirect('admins:year_view')
+            except Exception as e:
+                return JsonResponse({'Exception Occured': str(e)})
+        else:
+            return JsonResponse({'Use this format 2020-2021': True})
+    
+    return render(request, 'board/education_board_add.html', {'year_list': year_list})
+
+        
+
+
+def Education_year_update(request,pk):
+    y=EducationalYear.objects.get(pk=pk)
+    if request.method == 'POST':
+        year = request.POST.get('name')
+        print("Year received:", year)  # Debugging line
+        if not year:
+            return JsonResponse({'year_error': True})
+        
+        if match_expression(date_range, year):
+            try:
+                y.year=year
+                y.save()
+                return  redirect('admins:year_view')
+            except Exception as e:
+                return JsonResponse({'Exception Occured': str(e)})
+        else:
+            return JsonResponse({'Use this format 2020-2021': True})   
+    return render(request,'board/educational_year_update.html',{'y':y})     
+
+def Education_year_delete(request,pk):
+    year=EducationalYear.objects.get(pk=pk)
+    if request.method=='POST':
+        year.delete()
+        return redirect('admins:year_view')
+
+    return render(request,'board/educational_year_view.html',{'year':year})    
+
+def Exam_view(request):
+    exam=Exam.objects.all()
+    return render(request,'board/exam_list.html',{'exam':exam})
+
+def Exam_add(request):
+    exam=Exam.objects.all()
+    if request.method=='POST':
+        name=request.POST.get('name')
+        exam_type=request.POST.get('exam_type')
+        if name is  None:
+            return JsonResponse({'exam_name_error':True})
+        else:
+            if match_expression(expression_single,name) or match_expression(expression_full,name):
+                name=name.title()
+                try:
+                    ex=Exam.objects.create(name=name,exam_type=exam_type)
+                    ex.save()
+                    return  redirect('admins:exam_view')
+                except Exception as e:
+                    return JsonResponse({'error:':str(e)})    
+            else:                
+                return JsonResponse({'exam_name_error':True})
+    return render(request,'board/exam_add.html',{'exam':exam})
+
+def Exam_update(request,pk):
+    exam=Exam.objects.get(pk=pk)
+    if request.method=='POST':
+        exam_type=request.POST.get('exam_type')
+        name=request.POST.get('name')
+        if name is None:
+            return JsonResponse({'exam_name_error':True})
+        else:
+            if match_expression(expression_single,name) or match_expression(expression_full,name):
+                name=name.title()
+                try:
+                    exam.name=name
+                    exam.exam_type=exam_type
+                    exam.save()
+                    return JsonResponse({'updated_successfully':True})
+                except Exception as e:
+                    return JsonResponse({'exception':str(e)})    
+            else:
+                return JsonResponse({'exam_name_error':True})    
+
+    return render(request,'board/exam_update.html',{'exam':exam})
+
+def Exam_delete(request,pk):
+    exam=Exam.objects.get(pk=pk)
+    if request.method=='POST':
+        exam.delete()
+        return redirect('admins:exam_view')
+    return render(request,'board/exam_delete.html',{'exam':exam})
+
+
+================================================================================
+ FILE: admin_/urls.py
+================================================================================
+
+from django.urls import path
+from . import views
+app_name='admins'
+urlpatterns=[
+	path('dashboard/board_list',views.Education_board_view,name='board_list'),
+    path('dashboard/<int:pk>/delete/',views.Education_board_delete,name='board_delete'),
+    path('dashboard/<int:pk>/update/',views.Education_board_update,name='board_update'),
+    path('dashboard/board_add/',views.Education_board_add,name='board_add'),
+	path('dashboard/year_view',views.Education_year_view,name="year_view"),
+    path('dashboard/year_add',views.Education_year_add,name="year_add"),
+    path('dashboard/<int:pk>/year-update/',views.Education_year_update,name="year_update"),
+    path('dashboard/<int:pk>/year_delete/',views.Education_year_delete,name="year_delete"),
+    path('dashboard/exam_view',views.Exam_view,name='exam_view'),
+    path('dashboard/exam_add',views.Exam_add,name='exam_add'),
+    path('dashboard/<int:pk>/exam_update',views.Exam_update,name='exam_update'),
+    path('dashboard/<int:pk>/exam_delete',views.Exam_delete,name='exam_delete'),
+
+    
+] 
+
+
+================================================================================
+ FILE: student/apps.py
+================================================================================
+
+from django.apps import AppConfig
+
+
+class StudentConfig(AppConfig):
+    default_auto_field = 'django.db.models.BigAutoField'
+    name = 'student'
+
+
+================================================================================
+ FILE: student/student_list_view.html
+================================================================================
+
+
+        
+            <div class="view" id="student_info_view" style="display:block;">
+                <p style="font-size: 24px;">Student Info</p>
+                   <table class="table table-striped table-bordered">
+                    <thead class="">
+                        <tr>
+                            <th>S.No</th>
+                            <th>pk</th>
+                            <th>Name</th>
+                            <th>Class</th>
+                            <th>Email</th>
+                            <th>Update</th>
+                            <th>Discard</th>
+                        </tr>
+                    </thead>
+                    <tbody id="student-info ">
+                        {% for s in page_obj %}
+                        <tr> <td>{{forloop.counter}}</td>
+                            <td>{{ s.pk }}</td>
+                            <td>{{ s.name }} </td>
+                            <td>{{ s.student_class }}</td>
+                            <td>{{ s.email }}</td>
+                            <td><a href="#">Update</a></td>
+                            <td><a href="#">Delete</a></td>
+
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+
+
+        <div class="pagination">
+            <span class="step-links">
+                {% if page_obj.has_previous %}
+                    <a href="?page=1">&laquo; first</a>
+                    <a href="?page={{ page_obj.previous_page_number }}">previous</a>
+                {% endif %}
+
+                <span class="current">
+                     {{ page_obj.number }}/{{ page_obj.paginator.num_pages }}
+                </span>
+
+                {% if page_obj.has_next %}
+                    <a href="?page={{ page_obj.next_page_number }}">next</a>
+                    <a href="?page={{ page_obj.paginator.num_pages }}">last &raquo;</a>
+                {% endif %}
+            </span>
+        </div>
+
+        </div>
+    </div>
+
+</div>     
+
+
+================================================================================
+ FILE: student/models.py
+================================================================================
+
+from django.db import models
+from django.urls import reverse
+from django.utils import timezone
+from home.models import Choice
+#from teacher.models import teacher
+from admin_.models import EducationalBoard,EducationalYear        
+
+class Student(models.Model):
+    educational_Board_id=models.ForeignKey(EducationalBoard,on_delete=models.CASCADE)
+    year=models.ForeignKey(EducationalYear,on_delete=models.CASCADE)
+    student_id = models.AutoField(primary_key=True)
+    name=models.CharField(max_length=64)
+    student_class=models.CharField(max_length=5,choices=Choice.class_choice)
+    #teacher=models.ForeignKey(teacher,on_delete=models.PROTECT)
+    email=models.CharField(max_length=64,unique=True)
+    time=models.DateTimeField(default=timezone.now)
+    status=models.CharField(max_length=2,choices=Choice.status)
+    class Meta:
+        db_table='Student'
+        ordering=['name']
+    def __str__(self):
+        return f"{self.name},C-{self.student_class},id- {self.student_id},@- {self.email};"
+   
+class Subject(models.Model):
+    student_id=models.ForeignKey(Student,on_delete=models.CASCADE)
+    subject_id=models.AutoField(primary_key=True)
+    subject=models.CharField(max_length=32,blank=False)
+    def __str__(self):
+        return f"{self.student_id} {self.subject}"
+    class Meta:
+        db_table='Subject'
+        
+class Subject_data(models.Model):  # Use exact name "Subject"
+    SUBJECT_TYPE_CHOICES = [
+        ('base', 'Base'),
+        ('elective', 'Elective'),
+        ('optional', 'Optional'),
+    ]
+
+    class_name = models.CharField(max_length=5)
+    subject_name = models.CharField(max_length=100)
+    subject_type = models.CharField(max_length=10, choices=SUBJECT_TYPE_CHOICES)
+    max_marks = models.PositiveIntegerField(default=100)
+
+    def __str__(self):
+     return f"{self.subject_name} ({self.class_name}) - {self.subject_type}"
+
+    class Meta:
+        db_table = 'subject_data'  # Use new table name to avoid conflict
+        unique_together = ('class_name', 'subject_name', 'subject_type')
+
+class Attendence(models.Model):
+    student_id=models.ForeignKey(Student,on_delete=models.CASCADE)
+    attendance_date=models.DateTimeField(default=timezone.now)
+    attendance_status=models.CharField(max_length=10,choices=Choice.attendance)
+    def __str__(self):
+        return f'{self.student_id},{self.attendance_date},{self.attendance_status}'
+    class Meta:
+        db_table='Attendence'
+
+class StudentInfo(models.Model):
+    student_id=models.ForeignKey(Student,on_delete=models.CASCADE)
+    student_img=models.ImageField(blank=True)
+    gender=models.CharField(max_length=1,choices=Choice.gender_choice)
+    dob=models.DateField(null=True)
+    gaurdian=models.CharField(max_length=64,null=True)
+    address=models.CharField(max_length=64,null=True)
+    city=models.CharField(max_length=64,null=True)
+    district=models.CharField(max_length=64,null=True)
+    postal_code=models.CharField(max_length=6,blank=True)
+    state=models.CharField(max_length=64,null=True)
+    country=models.CharField(max_length=64,null=True)
+    def __str__(self):
+        return f"{self.student_id}"
+    class Meta:
+        db_table='StudentInfo'
+        ordering=['id']
+
+class ParentInfo(models.Model):
+    student_id=models.ForeignKey(Student,on_delete=models.CASCADE)
+    mother_name=models.CharField(max_length=64,null=True)
+    father_name=models.CharField(max_length=64,null=True)
+    parent_phone=models.CharField(max_length=10,null=True)
+    email=models.EmailField(max_length=64,primary_key=True)
+    address=models.CharField(max_length=64,null=True)
+    postal_code=models.CharField(max_length=6,null=True)
+    city=models.CharField(max_length=64,null=True)
+    district=models.CharField(max_length=64,null=True)
+    country=models.CharField(max_length=64,null=True)
+    class Meta:
+        db_table='ParentInfo'
+class Fee(models.Model):
+    student_id=models.ForeignKey(Student,on_delete=models.CASCADE)
+    fee=models.CharField(max_length=4,default='')
+    submitted=models.CharField(max_length=4,default='')
+    balance=models.CharField(max_length=4,default='')
+    submission_date=models.DateTimeField(default=timezone.now)
+    class Meta:
+        db_table='fee'        
+
+
+================================================================================
+ FILE: student/tests.py
+================================================================================
+
+from django.test import TestCase
+
+# Create your tests here.
+
+
+================================================================================
+ FILE: student/admin.py
+================================================================================
+
+from django.contrib import admin
+from .models import Student, Subject, Attendence, StudentInfo, ParentInfo, Subject_data,Fee
+
+class StudentAdmin(admin.ModelAdmin):
+    list_display = ('student_id', 'name', 'student_class', 'email', 'time','status')
+    search_fields = ('name', 'email', 'student_class')
+    list_filter = ('student_class', 'status')
+
+class SubjectAdmin(admin.ModelAdmin):
+    list_display = ('student_id','subject')
+    search_fields = ('student_id__name', 'subject')
+    list_filter = ('subject',)
+
+class AttendenceAdmin(admin.ModelAdmin):
+    list_display = ('student_id', 'attendance_date', 'attendance_status')
+    search_fields = ('student_id__name', 'attendance_date')
+    list_filter = ('attendance_status',)
+
+class StudentInfoAdmin(admin.ModelAdmin):
+    list_display = ('student_id', 'gender', 'dob', 'gaurdian', 'address', 'city', 'district', 'state', 'country')
+    search_fields = ('student_id__name', 'gaurdian', 'city', 'district')
+
+class SubjectDataAdmin(admin.ModelAdmin):
+    list_display = ('class_name', 'subject_name', 'subject_type', 'max_marks')
+    list_filter = ('class_name', 'subject_type')
+    search_fields = ('subject_name',)
+
+class ParentInfoAdmin(admin.ModelAdmin):
+    list_display = ('student_id', 'mother_name', 'father_name', 'parent_phone', 'email', 'address', 'postal_code', 'city', 'district')
+    search_fields = ('mother_name', 'father_name', 'email', 'city', 'district')
+
+class FeeAdmin(admin.ModelAdmin):
+    list_display = ('student_id', 'fee', 'submitted', 'balance', 'submission_date')
+    search_fields = ('student_id__name', 'submission_date')
+    list_filter = ('fee', 'submitted', 'balance')
+
+admin.site.register(Student, StudentAdmin)
+admin.site.register(Subject, SubjectAdmin)
+admin.site.register(Attendence, AttendenceAdmin)
+admin.site.register(StudentInfo, StudentInfoAdmin)
+admin.register(Subject_data,SubjectDataAdmin)
+admin.site.register(ParentInfo, ParentInfoAdmin)
+admin.site.register(Fee, FeeAdmin)
+
+
+================================================================================
+ FILE: student/views.py
+================================================================================
+
+from django.shortcuts import render,redirect
+from django.core.serializers import serialize
+from django.utils.timezone import now
+from .models import Student, StudentInfo, ParentInfo, Attendence, Subject, Fee
+from django.http import HttpRequest,HttpResponse,JsonResponse
+from django.core.paginator import Paginator
+from django.core.exceptions import ObjectDoesNotExist
+import json
+from django.urls import reverse
+import re
+from .forms import StudentForm
+from admin_.models import EducationalBoard,EducationalYear        
+from home.models import Choice
+
+
+# Create your views here.
+#multiple string based name with multiple spaces
+expression_full=r"^[a-zA-Z]+(\s[a-zA-Z]+)*\s[a-zA-Z]+$"
+#single name with no space
+expression_single=r"^[a-zA-Z]+$"
+#single number 
+expression_number=r"^[0-9]+$"
+#function for matching expression that return t/f based on condition
+
+def match_expression(expression,string_data):
+    string_data= re.sub(r'\s+', ' ', string_data).strip()
+    return bool(re.match(expression,string_data))
+#check if email exist into the database 
+#Create your views here.
+
+def student_list_view(request):
+    students=Student.objects.all()    
+    student_count=len(students)
+    paginator=Paginator(students,20)
+    pgn=request.GET.get('page')
+    page_object=paginator.get_page(pgn)
+    return render(request,'student/student_list_view.html',{'page_obj':page_object,'st_count':student_count})
+def student_view_by_class(request,pk):
+    students=Student.objects.filter(student_class=pk)  
+    student_count=len(students) 
+    paginator=Paginator(students,20)
+    pgn=request.GET.get('page')
+    page_object=paginator.get_page(pgn)
+    return render(request,'student/student_list_view.html',{'page_obj':page_object,'st_count':student_count})
+
+def add_student(request):
+    student_class = Choice.class_choice
+    education_board = EducationalBoard.objects.all()
+    educational_year = EducationalYear.objects.all()
+
+    if request.method == 'POST':
+        board_name = request.POST.get('board_name')
+        class_name = request.POST.get('class_name')
+        email = request.POST.get('email')
+
+        if Student.objects.filter(email=email).exists():
+            return JsonResponse({'email_exist': True})
+
+        if request.POST.get('name') == "":
+            return JsonResponse({'name_error': True})
+        else:
+            name = request.POST.get('name')
+            print(f"rawname {name}")
+            if name is not None:
+                # Validate and process the name
+                if match_expression(expression_single, name) or match_expression(expression_full, name):
+                    name = re.sub(r'\s+', ' ', name).strip().title()
+                else:
+                    return JsonResponse({'name_error': True})
+        print(f"name {name}, email {email}, class_name {class_name},type {type(class_name)} board {board_name} ")
+
+        try:
+            educational_board_obj = EducationalBoard.objects.get(pk=board_name)
+
+            new_student = Student.objects.create(
+                educational_Board_id=educational_board_obj,
+                year=EducationalYear.objects.first(),  # Adjust this to select the correct year
+                name=name,
+                student_class=class_name,
+                email=email,
+                status='PB'  # 'PB' is a placeholder for Published student
+            )
+            new_student.save()
+            new_student_id=new_student.student_id
+            print(new_student_id)
+            return redirect('student:save_subject',pk=new_student_id)
+        except ObjectDoesNotExist:
+            return JsonResponse({'exception error': 'Educational Board does not exist.'})
+        except Exception as e:
+            return JsonResponse({'error': str(e)}, safe=False)
+
+    context = {
+        'education_board': education_board,
+        'student_class': student_class,
+        'educational_year': educational_year
+    }
+    return render(request, 'student/student_form.html', context)
+
+def save_subject(request, pk):
+    student = Student.objects.get(pk=pk)
+    s = Choice.subject_list
+
+    # Create a copy of 'base', 'optional', and 'elective' to avoid mutation of the original lists
+    sub_base = s[student.student_class]['base'].copy()
+    sub_optional = s[student.student_class]['optional'].copy()
+    sub_elective = s[student.student_class]['elective'].copy()
+
+    print(f'Sample base: {sub_base}')
+    print(f'Sample optional: {sub_optional}')
+    print(f'Sample elective: {sub_elective}')
+
+    if request.method == 'POST':
+        # Append optional and elective subjects if provided in the POST request
+        if request.POST.get('optional') is not None:
+            sub_base.append(request.POST.get('optional'))
+        if request.POST.get('elective') is not None:
+            sub_base.append(request.POST.get('elective'))
+
+        # Check and create Subject instances if they don't exist
+        if Subject.objects.filter(pk=pk) is not None:
+            try:
+                print(f'Final total: {sub_base}')
+                for data in sub_base:
+                    if not Subject.objects.filter(student_id=student, subject=data).exists():
+                        Subject.objects.create(student_id=student, subject=data)
+
+                # Reset sub_base to avoid issues with subsequent requests
+                sub_base = s[student.student_class]['base'].copy()
+                if not StudentInfo.objects.filter(student_id=pk):
+                    return redirect('student:studentInfo',pk=student.pk)
+                return redirect('student:student_profile', pk=student.pk)
+            except Exception as e:
+                return JsonResponse({'exception': str(e)})
+        else:
+            return redirect('student:profile')
+
+    return render(request, 'student/choose_subject.html', {
+        'sub_base': sub_base,
+        'sub_elective': sub_elective,
+        'sub_optional': sub_optional,
+    })
+
+def student_update(request,pk):
+    student_class = Choice.class_choice
+    education_board = EducationalBoard.objects.all()
+    educational_year = EducationalYear.objects.all()
+    student=Student.objects.get(pk=pk)
+    if request.method == 'POST':
+        board_name = request.POST.get('board_name')
+        class_name = request.POST.get('class_name')
+        email = request.POST.get('email')
+
+        if request.POST.get('name') == "":
+            return JsonResponse({'name_error': True})
+        else:
+            name = request.POST.get('name')
+            print(f"rawname {name}")
+            if name is not None:
+                # Validate and process the name
+                if match_expression(expression_single, name) or match_expression(expression_full, name):
+                    name = re.sub(r'\s+', ' ', name).strip().title()
+                else:
+                    return JsonResponse({'name_error': True})
+        print(f"name {name}, email {email}, class_name {class_name}, board {board_name}")
+
+        try:
+            educational_board_obj = EducationalBoard.objects.get(pk=board_name)
+            existing_student=Student.objects.filter(email=email).exclude(pk=pk).first()
+            if existing_student:
+                return JsonResponse({'email_exist':True})
+            else:                
+                print(f"{educational_board_obj},{board_name},{name},{email},{class_name}")
+                student.educational_Board_id=educational_board_obj
+                student.year=EducationalYear.objects.first()  # Adjust this to select the correct year
+                student.name=name
+                student.student_class=class_name
+                student.email=email
+                student.status='PB'  # Assuming 'PB' is a placeholder, you should use the actual value
+                student.save()
+                return JsonResponse({'success': True})
+        except ObjectDoesNotExist:
+            return JsonResponse({'except_error': 'Educational Board does not exist.'})
+        except Exception as e:
+            return JsonResponse({'except_error': str(e)}, safe=False)    
+    context = {
+        'student':student,
+        'education_board': education_board,
+        'student_class': student_class,
+        'educational_year': educational_year
+    }
+    return render(request,'student/student_updation_form.html',context)    
+
+def student_delete(request,pk):
+    student=Student.objects.get(pk=pk)
+    if request.method=='POST':
+        student.delete()
+        return redirect('student:student_list')
+    return render(request, 'student/student_delete_confirmation.html', {'student': student})
+                                                     
+def student_info_view(request):
+    student_info=StudentInfo.objects.all()
+    student_info_json=serialize('json',student_info)
+    return render(request,'student/student_info_view.html',{'studen_info_json':student_info_json})
+
+def parent_info_view(request):    
+    parents_info=ParentInfo.objects.all()
+    parent_info_json=serialize('json',parents_info)
+    return render(request,'home/parent_info_view.html',{'parent_info_json':parent_info_json})
+
+def attendence_view(request):
+    attendence=Attendence.objects.all()
+    attendence_json=serialize('json',attendence)
+    return render(request,'home/attendence_view.html',{'attendence_json':attendence_json})
+
+def subject_view(request):    
+    subject=Subject.objects.all()
+    subject_json=serialize('json',subject)
+    return render(request,'home/subject_view.html',{'subject_json':subject_json})
+def fee(request):    
+    fee=Fee.objects.all()
+    fee_json=serialize('json',fee)
+    return render(request,'home/dashboard.html',{'fee_json':fee_json})
+
+def studentInfo(request, pk):
+    student = Student.objects.get(student_id=pk)
+    
+    gender = dob = gaurdian = address = city = district = postal = state = country = None
+
+    if request.method == 'POST':
+        gender = request.POST.get('gender')
+        if not gender:
+            return JsonResponse({'gender_error': 'Invalid gender selected'})
+
+        dob = request.POST.get('dob')
+        if not dob:
+            return JsonResponse({'dob_error': 'Date of birth is required'})
+
+        gaurdian = request.POST.get('gaurdian').title()
+        if gaurdian and not (
+            match_expression(expression_full, gaurdian) or match_expression(expression_single, gaurdian)
+        ):
+            return JsonResponse({'gaurdian_error': 'Invalid gaurdian name'})
+        mother_name=request.POST.get('mother').title()
+        if not (match_expression(expression_single, mother_name) or match_expression(expression_full, mother_name)):
+            return JsonResponse({'mother_name_error':True})
+        
+        father_name=request.POST.get('father').title()
+        if not (match_expression(expression_single, father_name) or match_expression(expression_full, father_name)):
+            return JsonResponse({'father_name_error':True})
+        
+        email=request.POST.get('email').lower()
+
+        phone=request.POST.get('phone')
+        if not (match_expression(expression_number, phone) and len(phone)==10):
+            return JsonResponse({'phone_error':True})
+        
+        address = request.POST.get('address').title()
+        if not address:
+            return JsonResponse({'address_error': 'Invalid address'})
+
+        city = request.POST.get('city').title()
+        if not (match_expression(expression_single, city) or match_expression(expression_full, city)):
+            return JsonResponse({'city_name_error':True})
+        
+        district = request.POST.get('district').title()
+        if not (match_expression(expression_single, district) or match_expression(expression_full, city)):
+            return JsonResponse({'district_error': 'Invalid district name'})
+
+        postal = request.POST.get('postal')
+        if not (postal and match_expression(expression_number, postal) and len(postal) == 6):
+            return JsonResponse({'postal_error': 'Invalid postal code, must be 6 digits'})
+
+        state = request.POST.get('state').title()
+        if not (match_expression(expression_single, state) or match_expression(expression_full, state)):
+            return JsonResponse({'state_name_error':True})
+        
+
+        country = request.POST.get('country').title()
+        if not match_expression(expression_single, country) or match_expression(expression_full, country):
+            return JsonResponse({'country_error': 'Invalid country name'})
+
+        print(f"Gender: {gender}, DOB: {dob}, gaurdian: {gaurdian}, Address: {address}, "
+              f"City: {city}, District: {district}, Postal: {postal}, State: {state}, Country: {country}")
+
+        try:
+            if not StudentInfo.objects.filter(student_id=pk).exists():
+                StudentInfo.objects.create(
+                student_id=student,
+                gender=gender,
+                dob=dob,
+                gaurdian=gaurdian,
+                address=address,
+                city=city,
+                district=district,
+                postal_code=postal,
+                state=state,
+                country=country
+            )
+            if not ParentInfo.objects.filter(student_id=pk).exists():
+                ParentInfo.objects.create(
+                student_id=student,
+                mother_name=mother_name,
+                father_name=father_name,
+                parent_phone=phone,
+                email=email,
+                address=address,
+                postal_code=postal,
+                city=city,
+                district=district,
+                country=country,
+            )
+            return redirect('student:student_profile',pk=pk )
+        except Exception as e:
+            # Handle potential database errors
+            return JsonResponse({'exception': str(e)})
+
+    # Pass gender choices to the template
+    context = {
+        'gender': Choice.gender_choice,
+    }
+    return render(request, 'student/student_info_form.html', context)
+
+def student_profile(request, pk):
+    student = Student.objects.get(pk=pk)
+    subjects = Subject.objects.filter(student_id=pk)
+    
+    try:
+        student_info = StudentInfo.objects.get(student_id=student)
+        has_info = True
+    except StudentInfo.DoesNotExist:
+        student_info = None
+        has_info = False
+
+    try:
+        parent=ParentInfo.objects.filter(student_id=pk).last()
+        parent_info=True
+    except ParentInfo.DoesNotExist:
+        parent=None
+        parent_info=False
+    context={
+        'student': student,
+        'student_info': student_info,
+        'subjects': subjects,
+        'has_info': has_info,  
+        'parent':parent,
+        'parent_info':parent_info,
+        'student_info_url': reverse('student:studentInfo', kwargs={'pk': pk}) }
+    return render(request, 'student/student_profile.html',context )
+
+
+def studentInfoUpdate(request,pk):
+    student=Student.objects.get(pk=pk)
+    studentInfo=StudentInfo.objects.filter(student_id=pk).last()
+    parentInfo=ParentInfo.objects.filter(student_id=pk).last()
+
+    gender = dob = gaurdian = address = city = district = postal = state = country = None
+
+    if request.method == 'POST':
+        gender = request.POST.get('gender')
+        if not gender:
+            return JsonResponse({'gender_error': 'Invalid gender selected'})
+
+        dob = request.POST.get('dob')
+        if not dob:
+            return JsonResponse({'dob_error': 'Date of birth is required'})
+
+        gaurdian = request.POST.get('gaurdian').title()
+        if gaurdian and not (
+            match_expression(expression_full, gaurdian) or match_expression(expression_single, gaurdian)
+        ):
+            return JsonResponse({'gaurdian_error': 'Invalid gaurdian name'})
+        mother_name=request.POST.get('mother').title()
+        father_name=request.POST.get('father').title()
+        if not (match_expression(expression_single, father_name) or match_expression(expression_full, father_name)):
+            return JsonResponse({'father_name_error':True})
+        
+        email=request.POST.get('email').lower()
+
+        phone=request.POST.get('phone')
+        if not (match_expression(expression_number, phone) and len(phone)==10):
+            return JsonResponse({'phone_error':True})
+        
+        address = request.POST.get('address').title()
+        if not address:
+            return JsonResponse({'address_error': 'Invalid address'})
+        city = request.POST.get('city').title()
+        if not (match_expression(expression_single, city) or match_expression(expression_full, city)):
+            return JsonResponse({'city_name_error':True})
+        
+        district = request.POST.get('district').title()
+        if not (match_expression(expression_single, district) or match_expression(expression_full, city)):
+            return JsonResponse({'district_error': 'Invalid district name'})
+
+        postal = request.POST.get('postal')
+        if not (postal and match_expression(expression_number, postal) and len(postal) == 6):
+            return JsonResponse({'postal_error': 'Invalid postal code, must be 6 digits'})
+
+        state = request.POST.get('state').title()
+        if not (match_expression(expression_single, state) or match_expression(expression_full, state)):
+            return JsonResponse({'state_name_error':True})
+        
+        country = request.POST.get('country').title()
+        if not match_expression(expression_single, country) or match_expression(expression_full, country):
+            return JsonResponse({'country_error': 'Invalid country name'})
+
+        print(f"Gender: {gender}, DOB: {dob}, gaurdian: {gaurdian}, Address: {address}, "
+              f"City: {city}, District: {district}, Postal: {postal}, State: {state}, Country: {country}")
+        try:
+            exist_email=ParentInfo.objects.filter(email=email).exclude(student_id=pk).last()
+            if exist_email:
+                return JsonResponse({'email_exist':True})
+            else:
+                studentInfo.gender=gender
+                studentInfo.dob=dob
+                studentInfo.gaurdian=gaurdian
+                studentInfo.address=address
+                studentInfo.city=city
+                studentInfo.district=district
+                studentInfo.postal_code=postal
+                studentInfo.state=state
+                studentInfo.country=country
+                studentInfo.save()
+                #data for parent
+                parentInfo.mother_name=mother_name
+                parentInfo.father_name=father_name
+                parentInfo.parent_phone=phone
+                parentInfo.email=email
+                parentInfo.address=address
+                parentInfo.postal_code=postal
+                parentInfo.city=city
+                parentInfo.district=district
+                parentInfo.country=country
+                parentInfo.save()
+            return redirect('student:student_profile',pk=pk )
+
+        except Exception as e :
+            return JsonResponse({'exception':str(e)})
+            
+
+    context={
+        'studentInfo':studentInfo,
+        'parentInfo':parentInfo,
+        'student':student,
+        'dob': studentInfo.dob.strftime('%Y-%m-%d') if studentInfo.dob else '',
+        'gender':Choice.gender_choice
+    }
+    return render(request,'student/student_info_form_update.html',context)
+
+def mark_class_attendance(request, class_name):
+    if request.method == 'POST':
+        students = Student.objects.filter(student_class=class_name)
+
+        for student in students:
+            attendance_status = request.POST.get(f"attendance_{student.pk}")
+            print(f"Attendance for {student.name}: {attendance_status}")
+            
+            today = now().date()
+            exist_record = Attendence.objects.filter(student_id=student, attendance_date=today).first()
+            
+            if exist_record:
+                return JsonResponse({'attendence already done':True})
+            else:
+                if attendance_status:
+                    Attendence.objects.create(
+                        student_id=student,
+                        attendance_date=now().date(),
+                        attendance_status=attendance_status
+                    )
+               
+        return JsonResponse({'success': True})
+
+    else:
+        # Prepare context for the GET request
+        choice = Choice.attendance
+        AS = [k for k in choice]  # Use list comprehension for simplicity
+
+        context = {
+            'students': Student.objects.filter(student_class=class_name),
+            'absent': AS[0],
+            'present': AS[1],
+            'leave': AS[2],
+        }
+        return render(request, 'student/mark_attendance.html', context)
+
+def attendance_main_page(request):
+    context={
+        'class_n':Choice.class_choice
+    }
+    return render(request,'student/attendence_link.html',context)
+def student_main_page(request):
+    student=Student.objects.all()
+    context={
+        'class_n':Choice.class_choice,
+        'student':student
+    }
+    return render(request,'student/student_link.html',context)
+def grade(request):
+    pass
+
+================================================================================
+ FILE: student/forms.py
+================================================================================
+
+from django import forms
+from .models import Student
+
+class StudentForm(forms.ModelForm):
+    class Meta:
+        model = Student
+        fields = '__all__'
+
+
+================================================================================
+ FILE: student/urls.py
+================================================================================
+
+from django.urls import path
+from . import views
+app_name='student'
+urlpatterns = [
+   # path('dashboard/',views.student_list_view),
+    path('dashboard/student_all',views.student_list_view,name='student_list'),
+    path('dashboard/student_view/<str:pk>/',views.student_view_by_class,name='student_by_class'),
+    path('students/<int:pk>/delete/', views.student_delete, name='student_delete'),
+    path('students/<int:pk>/update/', views.student_update, name='student_update'),
+    path('dashboard/add_student/',views.add_student,name='add_student'),
+    path('dashboard/student/subject/<str:pk>/',views.save_subject,name='save_subject'),
+    path('dashboard/student/profile/<str:pk>/',views.student_profile,name='student_profile'),
+    path('dashboard/student/studentInfo/<str:pk>/',views.studentInfo,name='studentInfo'),
+    path('dashboard/student/parentInfo/<str:pk>/',views.studentInfo,name='parentInfo'),
+    path('dashboard/student/studentInfoUpdate/<str:pk>/',views.studentInfoUpdate,name='studentInfoUpdate'),
+    path('dashboard/student/attendance/<str:class_name>/', views.mark_class_attendance, name='mark_class_attendance'),
+    path('dashboard/student/attendence',views.attendance_main_page,name='attendence_link'),
+    path('dashboard/student/',views.student_main_page,name='student_link'),
+    #path('dashboard/exam_view',views.Exam_view)
+
+]
+
+
+================================================================================
+ FILE: student/management/commands/load_subjects.py
+================================================================================
+
+# student/management/commands/load_subjects.py
+from django.core.management.base import BaseCommand
+from home.models import Choice
+from student.models import Subject_data  # ← Use your model name
+
+class Command(BaseCommand):
+    help = 'Load subjects from Choice.subject_list into subject_data table'
+
+    def handle(self, *args, **options):
+        added = 0
+        for class_key, data in Choice.subject_list.items():
+            for subj_type in ['base', 'elective', 'optional']:
+                for name in data.get(subj_type, []):
+                    obj, created = Subject_data.objects.get_or_create(
+                        class_name=class_key,
+                        subject_name=name,
+                        subject_type=subj_type,
+                        defaults={'max_marks': 100}
+                    )
+                    if created:
+                        added += 1
+                        self.stdout.write(f"Added: {name} ({class_key} - {subj_type})")
+
+        self.stdout.write(self.style.SUCCESS(f'Successfully added {added} new subjects to subject_data table'))
+
+
+================================================================================
+ FILE: teacher/apps.py
+================================================================================
+
+from django.apps import AppConfig
+
+
+class TeacherConfig(AppConfig):
+    default_auto_field = 'django.db.models.BigAutoField'
+    name = 'teacher'
+
+
+================================================================================
+ FILE: teacher/models.py
+================================================================================
+
+from django.db import models
+from django.db import models
+from django.utils import timezone
+from home.models import Choice
+from django.contrib.auth.hashers import make_password
+
+class teacher(models.Model):
+    teacher_id=models.AutoField(primary_key=True)
+    name=models.CharField(max_length=64,blank=False)
+    gender=models.CharField(max_length=1,choices=Choice.gender_choice)
+    specialization_in=models.CharField(max_length=15,choices=Choice.specialization_choice)
+    phone=models.CharField(max_length=12,blank=True)
+    email=models.EmailField(max_length=64)
+    is_active=models.BooleanField(default=True)
+    password=models.CharField(max_length=128,default='')
+    time=models.DateTimeField(default=timezone.now)
+    def __str__(self):
+        return f"name-{self.name},email-{self.email},phone-{self.phone}"
+    class Meta:
+        db_table='teacher'
+
+
+================================================================================
+ FILE: teacher/tests.py
+================================================================================
+
+from django.test import TestCase
+
+# Create your tests here.
+
+
+================================================================================
+ FILE: teacher/admin.py
+================================================================================
+
+from django.contrib import admin
+from .models import teacher
+
+class TeacherAdmin(admin.ModelAdmin):
+    list_display = ('teacher_id', 'name', 'gender', 'specialization_in','is_active', 'phone', 'email')
+    search_fields = ('name', 'email', 'specialization_in')
+    list_filter = ('gender', 'specialization_in', 'time')
+
+
+admin.site.register(teacher, TeacherAdmin)
+
+
+================================================================================
+ FILE: teacher/views.py
+================================================================================
+
+from django.http import JsonResponse
+from django.shortcuts import render
+from .models import teacher
+import re 
+def teacher_view(request):
+    Teacher=teacher.objects.all()
+    context={
+        'teacher':Teacher
+    }
+    return render(request,'teacher/teacher_view.html',context) 
+
+
+================================================================================
+ FILE: teacher/index1.html
+================================================================================
+
+# [Empty file]
+
+
+================================================================================
+ FILE: teacher/urls.py
+================================================================================
+
+from django.urls import path
+from . import views
+app_name="teacher"
+urlpatterns = [
+    path('dashboard/teacher/',views.teacher_view,name='teacher_view')
+]
+
+
+================================================================================
+ FILE: usertable/apps.py
+================================================================================
+
+from django.apps import AppConfig
+
+
+class UsertableConfig(AppConfig):
+    default_auto_field = 'django.db.models.BigAutoField'
+    name = 'usertable'
+
+
+================================================================================
+ FILE: usertable/models.py
+================================================================================
+
+from django.db import models
+from django.db import models
+
+# Create your models here.
+class usertable(models.Model):
+    name = models.CharField(max_length=64)
+    email = models.EmailField(unique=True)
+    password = models.CharField(max_length=128)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.name} - {self.email}"
+
+    class Meta:
+        db_table = 'usertable'
+        ordering=['name']
+
+
+
+================================================================================
+ FILE: usertable/tests.py
+================================================================================
+
+from django.test import TestCase
+
+# Create your tests here.
+
+
+================================================================================
+ FILE: usertable/admin.py
+================================================================================
+
+from django.contrib import admin
+from .models import usertable
+
+# Register your models here.
+class UsertableAdmin(admin.ModelAdmin):
+	list_display=['name','email','created_at']
+	list_filter=('name','email','created_at',)
+	ordering=['created_at']
+	list_display=['name','email','created_at']
+admin.site.register(usertable,UsertableAdmin)	
+
+
+================================================================================
+ FILE: usertable/views.py
+================================================================================
+
+from django.shortcuts import render,redirect
+from django.http import JsonResponse
+from .models import usertable
+import re
+
+#multiple string based name with multiple spaces
+expression_full=r"^[a-zA-Z]+(\s[a-zA-Z]+)*\s[a-zA-Z]+$"
+date_range = r'\b\d{4}-\d{4}\b'
+#single name with no space
+expression_single=r"^[a-zA-Z]+$"
+#single number 
+expression_number=r"^[0-9]+$"
+#function for matching expression that return t/f based on condition
+
+def match_expression(expression,string_data):
+    string_data= re.sub(r'\s+', ' ', string_data).strip()
+    return bool(re.match(expression,string_data))
+
+def user_view(request):
+    usr=usertable.objects.all()
+    return render(request,'usertable/user_view.html',{'usr':usr})
+
+def user_delete(request,pk):
+    usr=usertable.objects.get(pk=pk)
+    if request.method=='POST':
+        usr.delete()
+        return redirect('user_table:view_user')
+    return render(request,'usertable/user_delete.html')
+
+
+================================================================================
+ FILE: usertable/urls.py
+================================================================================
+
+from django.urls import path
+from . import views
+app_name='user_table'
+urlpatterns=[
+    path('dashboard/user',views.user_view,name='view_user'),
+    path('dashboard/user_delete/<str:pk>/',views.user_delete,name='user_delete'),
+
+]
+
+================================================================================
+ FILE: request/apps.py
+================================================================================
+
+from django.apps import AppConfig
+
+
+class RequestConfig(AppConfig):
+    default_auto_field = 'django.db.models.BigAutoField'
+    name = 'request'
+
+
+================================================================================
+ FILE: request/models.py
+================================================================================
+
+from django.db import models
+from django.db import models
+from django.utils import timezone
+from home.models import Choice
+
+class QueryRequest(models.Model):
+    #types=models.CharField(max_length=4,choices=Choice.types)
+    #phone = models.CharField(max_length=12,blank=False)
+    subject = models.CharField(max_length=255,choices=Choice.types,default='request')
+    name = models.CharField(max_length=255,blank=False)
+    email = models.EmailField(max_length=255,blank=False)
+    body = models.TextField(blank=False)
+    status=models.CharField(max_length=30,default='unread')
+    time = models.DateTimeField(default=timezone.now)
+    class Meta:
+        db_table = 'query_request'
+    def __str__(self):
+        return(f'Name:{self.name},Email: {self.email};')
+
+class Complaint(models.Model):
+    name = models.CharField(max_length=255)
+    #phone = models.CharField(max_length=12,default=False)
+    #subject = models.CharField(max_length=255)
+    email = models.EmailField()
+    #img = models.ImageField(upload_to='images')
+    body = models.TextField()
+    time = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        db_table='complain'
+
+
+
+
+================================================================================
+ FILE: request/tests.py
+================================================================================
+
+from django.test import TestCase
+
+# Create your tests here.
+
+
+================================================================================
+ FILE: request/admin.py
+================================================================================
+
+from django.contrib import admin
+from request.models import QueryRequest, Complaint
+
+class QueryRequestAdmin(admin.ModelAdmin):
+    list_display = ('name','email','time')
+    search_fields = ('name', 'email')
+    list_filter = ('time',)
+
+class ComplaintAdmin(admin.ModelAdmin):
+    list_display = ('name', 'email','time')
+    search_fields = ('name', 'email')
+    list_filter = ('time',)
+
+admin.site.register(QueryRequest, QueryRequestAdmin)
+admin.site.register(Complaint, ComplaintAdmin)
+
+
+================================================================================
+ FILE: request/views.py
+================================================================================
+
+from django.shortcuts import render
+
+# Create your views here.
+
+
+================================================================================
+ FILE: home/utils.py
+================================================================================
+
+# utils.py (recommended location: project root or home/utils.py)
+from django.http import JsonResponse          # For AJAX error responses
+from django.shortcuts import redirect         # For redirecting to login page
+
+def admin_required(view_func):
+    """
+    Decorator to restrict a view to admin users only.
+    Checks session role set during login.
+    """
+    def wrapper(request, *args, **kwargs):
+        # Get the role from session (set in login view)
+        role = request.session.get('role')
+        
+        # If not admin
+        if role != 'admin':
+            # Check if request is AJAX (your forms use JSON)
+            if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                # Return JSON error (for your existing AJAX forms)
+                return JsonResponse({'error': 'Admin access required'}, status=403)
+            else:
+                # Normal page request — redirect to login
+                return redirect('home:login')
+        
+        # If admin, allow the original view to run
+        return view_func(request, *args, **kwargs)
+    
+    return wrapper
+
+
+================================================================================
+ FILE: home/apps.py
+================================================================================
+
+from django.apps import AppConfig
+
+
+class HomeConfig(AppConfig):
+    default_auto_field = 'django.db.models.BigAutoField'
+    name = 'home'
+
+
+================================================================================
+ FILE: home/models.py
+================================================================================
+
+from django.db import models
+from django.db import models
+from django.utils import timezone
+class Choice(models.Model):
+    class_choice={'P':'pre-nursury','N':'nursery','KG':'kg','1':'Class-1','2':'Class-2','3':'Class-3',
+                '4':'Class-4','5':'Class-5','6':'Class-6','7':'Class-7','8':'Class-8','9':'Class-9','10':'Class-10',
+                '11':'Class-11','12':'Class-12'}
+    gender_choice={
+        'm':'male',
+        'f':'female',
+        'x':'other'
+        }
+    subject_choice={'Hi1':'Hindi-I','Hi2':'Hindi-II','En1':'English-Literature','En2':'English-Grammar','M1':'Math-I','M2':'Math-II',
+                    'Sci1':'Science-I','Sci2':'Science-II','Soc':'Social Social','Comp':'Computer','Geo':'Geography','GK':'General-Konwledge',
+                    'Phy1':'Physics','Phy2':'Physics-II','Chem1':'Chemistry-I','Chem1':'Chemistry-II'}
+    specialization_choice={'hi':'Hindi','en':'English','math':'Mathematcis','Bio':'Biology','Chem':'Chemistry',
+                            'phy':'physics','Comp':'Computer','Art':'Art','Com':'Commerce','Geo':'Geography','PSci':'Political Sciecne',
+                            'Env':'Environment','Soc':'Social','Hs':'History'}
+    types={'Q':'Query','C':'Complain','Help':'Help','R':'Report a problem'}
+    attendance={
+        'a':'absent',
+        'p':'present',
+        'ol':'on_leave'
+        } 
+    subject_list = {
+        "P": {
+            "base": ["Rhymes", "Storytelling", "Playtime", "Drawing", "Games"],
+            "elective": [],
+            "optional": []
+        },
+        "N": {
+            "base": ["Rhymes", "Storytelling", "Alphabets", "Numbers", "Playtime", "Drawing", "Games"],
+            "elective": [],
+            "optional": []
+        },
+        "KG": {
+            "base": ["Hindi", "English", "Mathematics", "Environmental Studies", "Art and Craft", "Physical Education"],
+            "elective": [],
+            "optional": []
+        },
+        "1": {
+            "base": ["Hindi-literature", "Hindi_Grammar", "English-Literature", "English-Grammar", "Mathematics-I", "Mathematics-II", "Science", "Social-Studies", "General-Knowledge", "Drawing"],
+            "elective": [],
+            "optional": []
+        },
+        "2": {
+            "base": ["Hindi-literature", "Hindi_Grammar", "English-Literature", "English-Grammar", "Mathematics-I", "Mathematics-II", "Science", "Social-Studies", "General-Knowledge", "Drawing"],
+            "elective": [],
+            "optional": []
+        },
+        "3": {
+            "base": ["Hindi-literature", "Hindi_Grammar", "English-Literature", "English-Grammar", "Mathematics-I", "Mathematics-II", "Science", "Social-Studies", "General-Knowledge", "Drawing"],
+            "elective": [],
+            "optional": []
+        },
+        "4": {
+            "base": ["Hindi-literature", "Hindi_Grammar", "English-Literature", "English-Grammar", "Mathematics-I", "Mathematics-II", "Science", "Social-Studies", "General-Knowledge", "Drawing"],
+            "elective": [],
+            "optional": []
+        },
+        "5": {
+            "base": ["Hindi-literature", "Hindi_Grammar", "English-Literature", "English-Grammar", "Mathematics-I", "Mathematics-II", "Science", "Social-Studies", "General-Knowledge", "Drawing"],
+            "elective": [],
+            "optional": []
+        },
+        "6": {
+            "base": ["Hindi-literature", "Hindi_Grammar", "English-Literature", "English-Grammar", "Mathematics-I", "Mathematics-II", "Science", "Social-Studies", "General-Knowledge", "Drawing"],
+            "elective": [],
+            "optional": []
+        },
+        "7": {
+            "base": ["Hindi-literature", "Hindi_Grammar", "English-Literature", "English-Grammar", "Mathematics-I", "Mathematics-II", "Science", "Social-Studies", "General-Knowledge", "Drawing"],
+            "elective": [],
+            "optional": []
+        },
+        "8": {
+            "base": ["Hindi-literature", "Hindi_Grammar", "English-Literature", "English-Grammar", "Mathematics-I", "Mathematics-II", "Science", "Social-Studies", "General-Knowledge", "Drawing"],
+            "elective": [],
+            "optional": []
+        },
+        "9": {
+            "base": ["Hindi", "English", "Mathematics", "Science", "Social Science"],
+            "elective": [],
+            "optional": ["Computer Applications", "Art Education", "Health and Physical Education"]
+        },
+        "10": {
+            "base": ["Hindi", "English", "Mathematics", "Science", "Social Science"],
+            "elective": [],
+            "optional": ["Computer Applications", "Art Education", "Health and Physical Education"]
+        },
+        "11": {
+            "base": ["Hindi", "English", "Physics", "Chemistry"],
+            "elective": ["Mathematics", "Biology"],
+            "optional": ["Computer Science", "Economics", "Physical Education", "Fine Arts", "Psychology", "Sociology"]
+        },
+        "12": {
+            "base": ["Hindi", "English", "Physics", "Chemistry"],
+            "elective": ["Mathematics", "Biology"],
+            "optional": ["Computer Science", "Economics", "Physical Education", "Fine Arts", "Psychology", "Sociology"]
+        }
+    }
+
+    class status(models.TextChoices):
+        DRAFT='DF','DRAFT'
+        PUBLISHED='PB','PUBLISHED'
+class Newsletter(models.Model):
+    name=models.CharField(max_length=255)
+    email=models.EmailField()
+    time=models.DateTimeField(default=timezone.now)
+    class Meta:
+        db_table='newsletter'
+
+
+
+================================================================================
+ FILE: home/tests.py
+================================================================================
+
+from django.test import TestCase
+
+# Create your tests here.
+
+
+================================================================================
+ FILE: home/admin.py
+================================================================================
+
+from django.contrib import admin
+from .models import Choice, Newsletter
+
+class ChoiceAdmin(admin.ModelAdmin):
+    list_display = ('__str__',)  # Customize as needed
+    search_fields = ('__str__',)  # Customize as needed
+
+class NewsletterAdmin(admin.ModelAdmin):
+    list_display = ('name', 'email', 'time')
+    search_fields = ('name', 'email')
+    list_filter = ('time',)
+
+admin.site.register(Choice, ChoiceAdmin)
+admin.site.register(Newsletter, NewsletterAdmin)
+
+
+================================================================================
+ FILE: home/views.py
+================================================================================
+
+import re
+from django.contrib.auth.hashers import make_password,check_password
+from django.core.serializers import serialize
+from django.shortcuts import render ,redirect
+from django.urls import reverse 
+from django.template import loader
+from home.models import Choice
+from django.http import JsonResponse,HttpResponse,HttpResponseRedirect
+#import student list from student model
+from student.models import Student
+from usertable.models import usertable
+#from django.contrib.auth import authenticate,login
+from request.models import QueryRequest
+from teacher.models import teacher
+from django.contrib.auth.models import User
+# Create your views here.
+#multiple string based name with multiple spaces
+expression_full=r"^[a-zA-Z]+(\s[a-zA-Z]+)*\s[a-zA-Z]+$"
+#single name with no space
+expression_single=r"^[a-zA-Z]+$"
+#single number 
+expression_number=r"^[0-9]+$"
+#function for matching expression that return t/f based on condition
+
+def match_expression(expression,string_data):
+    string_data= re.sub(r'\s+', ' ', string_data).strip()
+    return bool(re.match(expression,string_data))
+#check if email exist into the database 
+def check_email(request,email):
+    #check if email already exist in usertable
+    u=usertable.objects.filter(email=email).exists()
+    #check if email already exist in teachertable
+    t=teacher.objects.filter(email=email).exists()
+    #check if email already exist in admin-user-table
+    a=User.objects.filter(email=email).exists()
+    return  u or t or a
+def not_exist(request,email):
+    #check if email already exist in usertable
+    u=usertable.objects.filter(email=email).exists()
+    #check if email already exist in teachertable
+    t=teacher.objects.filter(email=email).exists()
+    #check if email already exist in admin-user-table
+    a=User.objects.filter(email=email).exists()
+    return  not (u or t or a)
+#function for contact page query/contact 
+def user_query(request):
+    if request.method == 'POST':
+        email = request.POST.get("email").lower()
+
+        if request.POST.get("name") == "":
+            return JsonResponse({'name_error': True})
+        else:
+            name = request.POST.get("name")
+            if match_expression(expression_single,name) or match_expression(expression_full,name):
+                name = re.sub(r'\s+', ' ', name).strip()
+            else:
+                return JsonResponse({'name_error': True})
+
+        if request.POST.get("msg_body") == "":
+            return render(request, 'home/index.html', {'msg_body': True})
+        else:
+            if len(request.POST.get("msg_body")) < 15:
+                return JsonResponse({'shortmsg':'minimum 15 character required'})
+            else:
+                msg_body = request.POST.get("msg_body")
+        
+        try:
+            queryobj = QueryRequest(name=name, email=email, body=msg_body)
+            queryobj.save()
+            response_query={
+                'success':'successfully query submitted',
+                'user':{
+                    'name':queryobj.name,
+                    'email':queryobj.email
+                }
+            }
+            return JsonResponse(response_query)
+        except Exception as e:
+            print('error occured ',e)
+            return JsonResponse({'error ':str(e)})
+    return render(request, 'home/index.html',{'data':Choice.types})
+
+def stateless(request):
+	return HttpResponse("hello! Django is working well")
+
+def thanks(request):
+	return HttpResponse("<h1>I am redirected from form.html</h1>")
+
+def user_registration(request):
+    if request.method == 'POST':
+        # get email
+        email = request.POST.get("email").lower()
+        if check_email(request,email):
+            return JsonResponse({'email_error':True})
+        # get name
+        elif  request.POST.get('name') == "":
+            return JsonResponse({'name_error': True})
+        else:
+            name = request.POST.get('name')
+            print(name)
+            if match_expression(expression_single, name) or match_expression(expression_full, name):
+                name = re.sub(r'\s+', ' ', name).strip()
+            else:
+                return JsonResponse({'name_error': True})    
+        
+        # get and verify passwords
+        pw0 = request.POST.get('password0')
+        pw1 = request.POST.get('password1')
+        print('Name: ', name, ', Email: ', email, ', Password1: ', pw0, ', Password1: ', pw1)       
+        if pw0 == pw1:
+            print('password match')
+        else:   
+            print('password not matched')
+            return JsonResponse({'password_error': True})
+        try:
+
+            usertable_obj = usertable(name=name, email=email, password=make_password(pw0))
+            usertable_obj.save()
+            print("user with email", email, " saved to database")
+            response_data = {
+                'message': 'User successfully registered',
+                'user': {
+                    'name': usertable_obj.name,
+                    'email': usertable_obj.email
+                }
+            }
+            return JsonResponse(response_data)
+        
+        except Exception as e:
+            print('error occured ', e)
+            return JsonResponse({'error': str(e)})
+          
+    return render(request, 'home/user_registration.html')
+
+def user_add(request):
+    if request.method == 'POST':
+        # get email
+        email = request.POST.get("email").lower()
+        if check_email(request,email):
+            return JsonResponse({'email_error':True})
+        # get name
+        elif  request.POST.get('name') == "":
+            return JsonResponse({'name_error': True})
+        else:
+            name = request.POST.get('name')
+            print(name)
+            if match_expression(expression_single, name) or match_expression(expression_full, name):
+                name = re.sub(r'\s+', ' ', name).strip()
+            else:
+                return JsonResponse({'name_error': True})    
+        
+        # get and verify passwords
+        pw0 = request.POST.get('password0')
+        pw1 = request.POST.get('password1')
+        print('Name: ', name, ', Email: ', email, ', Password1: ', pw0, ', Password1: ', pw1)       
+        if pw0 == pw1:
+            print('password match')
+        else:   
+            print('password not matched')
+            return JsonResponse({'password_error': True})
+        try:
+
+            usertable_obj = usertable(name=name, email=email, password=make_password(pw0))
+            usertable_obj.save()
+            print("user with email", email, " saved to database")
+            response_data = {
+                'message': 'User successfully registered',
+                'user': {
+                    'name': usertable_obj.name,
+                    'email': usertable_obj.email
+                }
+            }
+            return JsonResponse(response_data)
+        
+        except Exception as e:
+            print('error occured ', e)
+            return JsonResponse({'error': str(e)})
+          
+    return render(request, 'usertable/user_add.html')
+
+def user_update(request,pk):
+    usr=usertable.objects.get(pk=pk)
+    if request.method == 'POST':
+        email = request.POST.get("email").lower().strip()
+        name=request.POST.get('name')
+        if name is not None:
+            name = request.POST.get('name')
+            print(name)
+            if match_expression(expression_single, name) or match_expression(expression_full, name):
+                name = re.sub(r'\s+', ' ', name).strip().title()
+            else:
+                return JsonResponse({'name_error': True})    
+        
+        # get and verify passwords
+        pw0 = request.POST.get('password0')
+        pw1 = request.POST.get('password1')
+        print('Name: ', name, ', Email: ', email, ', Password1: ', pw0, ', Password1: ', pw1)       
+        if pw0 == pw1:
+            print('password match')
+        else:   
+            print('password not matched')
+            return JsonResponse({'password_error': True})
+        try:
+            #usr=usertable.objects.get(pk=pk)
+            exist_usr=usertable.objects.filter(email=email).exclude(pk=pk).first()
+            if exist_usr:
+                return JsonResponse({'Email Already Exists':True})
+            else:
+                usr.name = name
+                usr.email=email
+                usr.save()
+                print("user with email", email, " saved to database")
+                response_data = {
+                'message': 'User successfully registered',
+                'user': {
+                    'name': usr.name,
+                    'email': usr.email
+                        }
+                    }
+            return JsonResponse(response_data)
+        
+        except Exception as e:
+            print('error occured ', e)
+            return JsonResponse({'error': str(e)})
+          
+    return render(request, 'usertable/user_update.html',{'usr':usr})
+
+def login(request):
+    if request.method=='POST':
+        email=request.POST.get('email')
+        if request.POST.get('password')=='':
+            return JsonResponse({'password_error':True})
+        else:
+            password=request.POST.get('password')
+            print("Email: ",email," Password: ",password,"not  hashed password: ",password)
+            try:
+                usr=usertable.objects.filter(email=email).first()
+                t=teacher.objects.filter(email=email).first()
+                adm=User.objects.filter(email=email).first()
+                if usr:
+                    if check_password(password,usr.password):
+                        print("user logged in successfully ")
+                        request.session['email']=usr.email
+                        return JsonResponse({'login':True})
+                    else:
+                        print('invalid password')
+                        return JsonResponse({'password_error':True})
+                elif t :
+                    if check_password(password,t.password):
+                        print("user logged in successfully ")
+                        request.session['email']=t.email
+                        return JsonResponse({'login':True})
+                    else:
+                        print('invalid password')
+                        return JsonResponse({'password_error':True})
+                elif adm:
+                    if check_password(password,adm.password):
+                        print("user logged in successfully ")
+                        request.session['email']=adm.email
+                        data={
+                            'login':True,
+                            'redirect_url': reverse('student:student_list')
+
+                        }
+                        return JsonResponse(data)                  
+                    
+                    else:
+                        print('invalid password')
+                        return JsonResponse({'password_error':True})
+                else:
+                    return JsonResponse({'email_error':True})    
+
+            except Exception as e :
+                print('Exception ',e)        
+                return JsonResponse({'error':str(e)})
+    return render(request,'home/login.html')
+#dashboard views
+def view_query(request):
+    query=Quer
+
+================================================================================
+ FILE: home/urls.py
+================================================================================
+
+from django.urls import path
+from . import views
+app_name='home'
+urlpatterns = [
+    #home 
+    path('home/',views.user_query),
+    path('dashboard/add_user',views.user_add,name='add_user'),
+    path('dashboard/update_user/<str:pk>/',views.user_update,name='update_user'),
+    path('stateless/',views.stateless),
+    path('thanks/',views.thanks),
+    path('registration/',views.user_registration),
+    path('login/',views.login)
+
+]

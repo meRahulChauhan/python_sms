@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}
+    Result - {{ student.name }} - {{ exam.name }}
+{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="card shadow-lg border-0">
+        <div class="card-header bg-primary text-white text-center py-4">
+            <h2 class="mb-0">Examination Result</h2>
+            <h4>{{ exam.name }}</h4>
+            <p class="mb-0">{{ exam.date|date:"d F Y" }}</p>
+        </div>
+
+        <div class="card-body p-4">
+            <!-- Student Info -->
+            <div class="text-center mb-5">
+                <h3 class="fw-bold">{{ student.name }}</h3>
+                <p class="lead">
+                    Class: <strong>{{ student.get_class_name_display }}</strong> |
+                    Roll/ID: <strong>{{ student.student_id }}</strong> |
+                    Email: <strong>{{ student.email }}</strong>
+                </p>
+            </div>
+
+            <!-- Results Table -->
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover align-middle">
+                    <thead class="table-dark text-center">
+                        <tr>
+                            <th width="50%">Subject</th>
+                            <th width="25%">Total Marks</th>
+                            <th width="25%">Obtained Marks</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in results %}
+                        <tr class="text-center">
+                            <td class="text-start fw-bold">{{ r.subject }}</td>
+                            <td>{{ r.total_marks }}</td>
+                            <td>
+                                {% if r.is_absent %}
+                                    <span class="badge bg-danger fs-6">Absent</span>
+                                {% elif r.obtained_marks == 0 %}
+                                    <span class="text-warning fw-bold">0</span>
+                                {% else %}
+                                    <span class="text-success fw-bold fs-5">{{ r.obtained_marks }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="3" class="text-center text-muted py-4">
+                                No subjects assigned to this student.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr class="table-info fw-bold fs-5">
+                            <td class="text-end">Grand Total</td>
+                            <td class="text-center">{{ total_max }}</td>
+                            <td class="text-center">{{ total_obtained }}</td>
+                        </tr>
+                        <tr class="table-success fw-bold fs-4">
+                            <td colspan="2" class="text-end">Percentage</td>
+                            <td class="text-center text-primary">{{ percentage }}%</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <!-- Print Button -->
+            <div class="text-center mt-5">
+                <button onclick="window.print()" class="btn btn-lg btn-outline-primary">
+                    🖨️ Print / Save as PDF
+                </button>
+                {% if request.user.is_staff %}
+                <a href="{% url 'admin:exams_result_changelist' %}" class="btn btn-secondary ms-3">
+                    ← Back to Admin
+                </a>
+                {% endif %}
+            </div>
+
+            <!-- Print-only styling -->
+            <style media="print">
+                body { background: white; }
+                .no-print { display: none; }
+                .card { box-shadow: none; border: 1px solid #000; }
+            </style>
+        </div>
+
+        <div class="card-footer text-muted text-center small">
+            Generated on: {{ now|date:"d M Y, h:i A" }} | School Management System
+        </div>
+    </div>
+</div>
+{% endblock %}

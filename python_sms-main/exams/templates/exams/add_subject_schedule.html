@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block title %}Add Exam Schedule{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="card shadow-lg border-0">
+        <div class="card-header bg-primary text-white d-flex align-items-center">
+            <i class="fas fa-calendar-plus me-2"></i>
+            <h3 class="mb-0">Add Subject Exam Schedule</h3>
+        </div>
+
+        <div class="card-body p-4">
+            <!-- Success/Error Messages -->
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            <!-- Form -->
+            <form method="post" class="needs-validation" novalidate>
+                {% csrf_token %}
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="id_exam" class="form-label fw-bold">Exam</label>
+                        {{ form.exam }}
+                    </div>
+                    <div class="col-md-6">
+                        <label for="id_subject" class="form-label fw-bold">Subject</label>
+                        {{ form.subject }}
+                    </div>
+                    <div class="col-md-6">
+                        <label for="id_exam_date" class="form-label fw-bold">Exam Date</label>
+                        {{ form.exam_date }}
+                    </div>
+                    <div class="col-md-3">
+                        <label for="id_start_time" class="form-label fw-bold">Start Time</label>
+                        {{ form.start_time }}
+                    </div>
+                    <div class="col-md-3">
+                        <label for="id_end_time" class="form-label fw-bold">End Time</label>
+                        {{ form.end_time }}
+                    </div>
+                    <div class="col-md-6">
+                        <label for="id_room" class="form-label fw-bold">Room</label>
+                        {{ form.room }}
+                    </div>
+                </div>
+
+                <div class="text-center mt-4">
+                    <button type="submit" class="btn btn-success btn-lg px-5">
+                        <i class="fas fa-save me-2"></i>Save Schedule
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

@@ -1,0 +1,204 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %} Student Dashboard | {{ student_details.name|default:"Login" }} {% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-4">
+            <h4 class="fw-bold mb-3"><i class="fas fa-fingerprint text-danger me-2"></i>Student Portal</h4>
+            <form method="post" class="row g-3">
+                {% csrf_token %}
+                <div class="col-md-4">
+                    <label class="form-label small fw-bold text-muted">Student ID</label>
+                    {{ form.student_id }} 
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-bold text-muted">Class Name</label>
+                    {{ form.class_name }}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-bold text-muted">Registered Email</label>
+                    <input type="email" name="email" class="form-control rounded-3" placeholder="email@example.com" required>
+                </div>
+                <div class="col-12 mt-4">
+                    <button type="submit" class="btn btn-dark w-100 py-3 rounded-3 fw-bold shadow-sm">
+                        Access Dashboard <i class="fas fa-arrow-right ms-2"></i>
+                    </button>
+                </div>
+            </form>
+
+            {% if error_message %}
+                <div class="alert alert-danger mt-3 border-0 small rounded-3 shadow-sm">
+                    <i class="fas fa-exclamation-circle me-2"></i> {{ error_message }}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if student_details %}
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        
+        <div class="card-header bg-dark text-white p-4 border-0">
+            <div class="d-flex align-items-center">
+                <img src="https://ui-avatars.com/api/?name={{ student_details.name }}&background=ff4500&color=fff&size=100" 
+                     class="rounded-circle border border-3 border-white shadow-sm me-3" style="width: 60px;" alt="Avatar">
+                <div>
+                    <h5 class="mb-0 fw-bold">{{ student_details.name }}</h5>
+                    <small class="text-white-50">ID: #{{ student_details.id|default:"2026" }} | Class: {{ student_details.class_name }}</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="card-body p-0">
+            <ul class="nav nav-pills flex-nowrap overflow-auto p-3 bg-light border-bottom" id="dashboardTabs" role="tablist" style="white-space: nowrap; -webkit-overflow-scrolling: touch;">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active rounded-pill me-2 px-4" id="profile-tab" data-bs-toggle="tab" data-bs-target="#profile" type="button">Profile</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link rounded-pill me-2 px-4" id="exam-tab" data-bs-toggle="tab" data-bs-target="#exam" type="button">Exams</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link rounded-pill me-2 px-4" id="subjects-tab" data-bs-toggle="tab" data-bs-target="#subjects" type="button">Subjects</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link rounded-pill px-4" id="attendance-tab" data-bs-toggle="tab" data-bs-target="#attendance" type="button">Attendance</button>
+                </li>
+            </ul>
+
+            <div class="tab-content p-4" id="dashboardTabsContent">
+                
+                <div class="tab-pane fade show active" id="profile" role="tabpanel">
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6">
+                            <h6 class="fw-bold text-muted small text-uppercase mb-3">Academic Details</h6>
+                            <div class="p-3 bg-light rounded-3">
+                                <p class="mb-1 small"><strong>Email:</strong> {{ student_details.email }}</p>
+                                <p class="mb-1 small"><strong>Class:</strong> {{ student_details.class_name }}</p>
+                                {% if student_info %}
+                                    <p class="mb-1 small"><strong>Gender:</strong> {{ student_info.gender }}</p>
+                                    <p class="mb-0 small"><strong>DOB:</strong> {{ student_info.dob }}</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <h6 class="fw-bold text-muted small text-uppercase mb-3">Guardian Information</h6>
+                            <div class="p-3 bg-light rounded-3">
+                                {% if parent_info %}
+                                    <p class="mb-1 small"><strong>Father:</strong> {{ parent_info.father_name }}</p>
+                                    <p class="mb-1 small"><strong>Mother:</strong> {{ parent_info.mother_name }}</p>
+                                    <p class="mb-0 small"><strong>Phone:</strong> {{ parent_info.parent_phone }}</p>
+                                {% else %}
+                                    <p class="text-muted small mb-0">No guardian info available.</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="exam" role="tabpanel">
+                    <div class="row g-2">
+                        <div class="col-12 col-md-6">
+                            {% if links.admit_card %}
+                                <a href="{{ links.admit_card }}" class="btn btn-success w-100 py-3 rounded-3 shadow-sm">
+                                    <i class="fas fa-id-card d-block mb-1"></i> View Admit Card
+                                </a>
+                            {% else %}
+                                <button class="btn btn-secondary w-100 py-3 rounded-3 opacity-50" disabled>
+                                    <i class="fas fa-lock d-block mb-1"></i> Admit Card Unavailable
+                                </button>
+                            {% endif %}
+                        </div>
+                        <div class="col-12 col-md-6">
+                            {% if links.result %}
+                                <a href="{{ links.result }}" class="btn btn-info w-100 py-3 rounded-3 text-white shadow-sm">
+                                    <i class="fas fa-poll d-block mb-1"></i> View Marksheet
+                                </a>
+                            {% else %}
+                                <button class="btn btn-secondary w-100 py-3 rounded-3 opacity-50" disabled>
+                                    <i class="fas fa-hourglass-half d-block mb-1"></i> Result Pending
+                                </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="subjects" role="tabpanel">
+                    <div class="list-group list-group-flush">
+                        {% for subject in subjects %}
+                            <div class="list-group-item px-0 border-bottom-0 d-flex align-items-center">
+                                <div class="bg-danger-subtle text-danger rounded p-2 me-3"><i class="fas fa-book"></i></div>
+                                <span class="fw-bold small">{{ subject.subject }}</span>
+                            </div>
+                        {% empty %}
+                            <div class="text-center py-4">
+                                <i class="fas fa-folder-open text-light fa-3x mb-2"></i>
+                                <p class="text-muted small">No subjects assigned yet.</p>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="attendance" role="tabpanel">
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle">
+                            <thead class="table-light">
+                                <tr class="small text-muted">
+                                    <th class="border-0">Date</th>
+                                    <th class="border-0 text-end">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for record in attendance_records %}
+                                    <tr class="small">
+                                        <td class="py-2 border-0">{{ record.attendance_date }}</td>
+                                        <td class="text-end border-0">
+                                            {% if record.attendance_status == "Present" %}
+                                                <span class="badge bg-success-subtle text-success rounded-pill px-3">Present</span>
+                                            {% else %}
+                                                <span class="badge bg-danger-subtle text-danger rounded-pill px-3">{{ record.attendance_status }}</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% empty %}
+                                    <tr><td colspan="2" class="text-center text-muted py-4 small">No records found.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+    /* Smartphone Tab Scroll Logic */
+    #dashboardTabs::-webkit-scrollbar { display: none; }
+    .nav-pills .nav-link { 
+        color: #6c757d; 
+        font-size: 0.85rem; 
+        font-weight: 600; 
+        transition: 0.3s;
+    }
+    .nav-pills .nav-link.active { 
+        background-color: #ff4500 !important; 
+        color: white !important; 
+        box-shadow: 0 4px 10px rgba(255, 69, 0, 0.3);
+    }
+
+    /* Form Overrides to match base.html style */
+    .form-control { 
+        padding: 0.75rem; 
+        border: 1px solid #dee2e6;
+    }
+    .form-control:focus {
+        border-color: #ff4500;
+        box-shadow: 0 0 0 0.25rem rgba(255, 69, 0, 0.1);
+    }
+</style>
+{% endblock %}

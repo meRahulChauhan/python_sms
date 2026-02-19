@@ -1,0 +1,413 @@
+{% extends 'base.html' %}
+
+{% block title %}Add Marks for {{ student.name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <!-- Header Section with Student Info -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card shadow-sm border-0 border-top border-5 border-primary">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-pen-alt me-2"></i>Add Marks for Student
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <div class="info-box">
+                                <strong class="text-secondary">Student Name</strong>
+                                <div class="mt-2">
+                                    <span class="badge bg-primary fs-6">{{ student.name }}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="info-box">
+                                <strong class="text-secondary">Student ID</strong>
+                                <div class="mt-2">
+                                    <span class="badge bg-info fs-6">{{ student.student_id }}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="info-box">
+                                <strong class="text-secondary">Class</strong>
+                                <div class="mt-2">
+                                    <span class="badge bg-success fs-6">{{ student.class_name }}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="info-box">
+                                <strong class="text-secondary">Exam</strong>
+                                <div class="mt-2">
+                                    <span class="badge bg-warning text-dark fs-6">{{ exam.name }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                <i class="fas fa-check-circle me-2"></i><strong>{{ message.level_tag|upper }}:</strong> {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <!-- Main Marks Entry Form -->
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-light border-bottom">
+                    <h5 class="mb-0">
+                        <i class="fas fa-list me-2"></i>Enter Marks for Each Subject
+                    </h5>
+                </div>
+                <div class="card-body p-4">
+                    <form method="POST" id="marksEntryForm" novalidate>
+                        {% csrf_token %}
+                        
+                        {% if form.non_field_errors %}
+                            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                                <strong><i class="fas fa-exclamation-triangle me-2"></i>Form Errors:</strong>
+                                {{ form.non_field_errors }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endif %}
+
+                        <!-- Exam Selection Row -->
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <label for="id_exam" class="form-label fw-bold">
+                                    <i class="fas fa-calendar-alt me-1"></i>Exam <span class="text-danger">*</span>
+                                </label>
+                                {{ form.exam }}
+                                {% if form.exam.errors %}
+                                    <div class="text-danger small mt-2">
+                                        <i class="fas fa-exclamation-circle me-1"></i>{{ form.exam.errors }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <hr>
+
+                        <!-- Subject Marks Table -->
+                        <div class="table-responsive">
+                            <table class="table table-hover table-bordered table-striped align-middle marks-table">
+                                <thead class="table-dark sticky-top">
+                                    <tr>
+                                        <th style="width: 5%" class="text-center">#</th>
+                                        <th style="width: 35%">
+                                            <i class="fas fa-book me-1"></i>Subject Name
+                                        </th>
+                                        <th style="width: 30%">
+                                            <i class="fas fa-star me-1"></i>Marks (0-100)
+                                        </th>
+                                        <th style="width: 30%">
+                                            <i class="fas fa-user-check me-1"></i>Attendance
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% if subjects %}
+                                        {% for subject in subjects %}
+                                            <tr class="subject-row" data-subject-id="{{ subject.pk }}">
+                                                <td class="fw-bold text-center text-primary">{{ forloop.counter }}</td>
+                                                <td>
+                                                    <strong>{{ subject.subject }}</strong>
+                                                </td>
+                                                <td>
+                                                    <div class="input-group input-group-sm">
+                                                        <input type="number" 
+                                                               name="marks_{{ subject.pk }}" 
+                                                               class="form-control marks-input" 
+                                                               min="0" 
+                                                           max="100"
+                                                               placeholder="0"
+                                                               required
+                                                               data-subject="{{ subject.subject }}">
+                                                        <span class="input-group-text">/ 100</span>
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <select name="attendance_{{ subject.pk }}" 
+                                                            class="form-select form-select-sm attendance-select" 
+                                                            required
+                                                            data-subject="{{ subject.subject }}">
+                                                        <option value="">-- Select --</option>
+                                                        <option value="p" selected>Present</option>
+                                                        <option value="a">Absent</option>
+                                                    </select>
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                    {% else %}
+                                        <tr>
+                                            <td colspan="4" class="text-center text-warning fw-bold py-4">
+                                                <i class="fas fa-exclamation-circle me-2"></i>No subjects found for this student's class
+                                            </td>
+                                        </tr>
+                                    {% endif %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <hr>
+
+                        <!-- Action Buttons -->
+                        <div class="row mt-4">
+                            <div class="col-md-12">
+                                <div class="d-flex gap-2 flex-wrap">
+                                    <button type="submit" class="btn btn-success btn-lg" id="submitBtn">
+                                        <i class="fas fa-save me-2"></i>Save All Marks
+                                    </button>
+                                    <a href="{% url 'exams:student_marks_entry' %}" class="btn btn-secondary btn-lg">
+                                        <i class="fas fa-arrow-left me-2"></i>Go Back
+                                    </a>
+                                    <a href="{% url 'exams:view_admit_card' student.student_id exam.pk %}" class="btn btn-info btn-lg">
+                                        <i class="fas fa-id-card me-2"></i>View Admit Card
+                                    </a>
+                                    {% if existing_marks %}
+                                    <a href="{% url 'exams:student_result_report_exam' student.student_id exam.pk %}" class="btn btn-outline-primary btn-lg">
+                                        <i class="fas fa-chart-bar me-2"></i>View Results
+                                    </a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Existing Marks Warning -->
+    {% if existing_marks %}
+        <div class="row mt-4">
+            <div class="col-md-12">
+                <div class="alert alert-warning border-start border-5 shadow-sm">
+                    <h5 class="alert-heading mb-2">
+                        <i class="fas fa-history me-2"></i>Previously Entered Marks
+                    </h5>
+                    <p class="mb-0">
+                        This student already has marks for some subjects. 
+                        <strong>Submitting this form will update the existing marks.</strong>
+                    </p>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+</div>
+
+<style>
+    .card {
+        border: none !important;
+        border-radius: 10px;
+    }
+    
+    .card-header {
+        border-radius: 10px 10px 0 0;
+        padding: 1.25rem;
+    }
+    
+    .info-box {
+        padding: 0.75rem;
+        background-color: #f8f9fa;
+        border-radius: 6px;
+    }
+    
+    .marks-table th, .marks-table td {
+        vertical-align: middle;
+        padding: 1rem;
+    }
+    
+    .marks-table thead {
+        background-color: #2d3748;
+        color: white;
+    }
+    
+    .marks-table tbody tr {
+        transition: background-color 0.2s ease;
+    }
+    
+    .marks-table tbody tr:hover {
+        background-color: #f8f9fa;
+    }
+    
+    .marks-input, .attendance-select {
+        border-radius: 5px;
+        border: 1px solid #dee2e6;
+        font-size: 0.95rem;
+        padding: 0.5rem;
+    }
+    
+    .marks-input:focus, .attendance-select:focus {
+        border-color: #0d6efd;
+        box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.15);
+    }
+    
+    .input-group-text {
+        background-color: #f8f9fa;
+        border: 1px solid #dee2e6;
+        font-weight: 600;
+        border-radius: 0 5px 5px 0;
+    }
+    
+    .badge {
+        padding: 0.5rem 0.75rem;
+        font-size: 0.95rem;
+        font-weight: 500;
+    }
+    
+    .btn {
+        font-weight: 600;
+        border-radius: 6px;
+        padding: 0.6rem 1.2rem;
+        transition: all 0.3s ease;
+    }
+    
+    .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    
+    .btn-success {
+        background-color: #198754;
+    }
+    
+    .btn-success:hover {
+        background-color: #157347;
+    }
+    
+    .sticky-top {
+        top: 0;
+        z-index: 10;
+    }
+    
+    .alert {
+        border-radius: 8px;
+        border: none;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    
+    .border-start {
+        border-left-width: 0.5rem !important;
+    }
+    
+    .border-top {
+        border-top-width: 0.5rem !important;
+    }
+    
+    @media (max-width: 768px) {
+        .marks-table th, .marks-table td {
+            padding: 0.75rem 0.5rem;
+            font-size: 0.9rem;
+        }
+        
+        .badge {
+            font-size: 0.85rem;
+            padding: 0.4rem 0.6rem;
+        }
+        
+        .btn {
+            padding: 0.5rem 0.75rem;
+            font-size: 0.9rem;
+        }
+    }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('marksEntryForm');
+    const marksInputs = document.querySelectorAll('.marks-input');
+    
+    // Add visual feedback for filled inputs
+    marksInputs.forEach(input => {
+        input.addEventListener('change', function() {
+            const row = this.closest('tr');
+            if (this.value) {
+                row.classList.add('table-info');
+            } else {
+                row.classList.remove('table-info');
+            }
+        });
+        
+        // Check initial values
+        if (input.value) {
+            input.closest('tr').classList.add('table-info');
+        }
+    });
+    
+    // Form validation and AJAX submit
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        let isValid = true;
+        let emptyFields = [];
+        let invalidMarks = [];
+
+        marksInputs.forEach(input => {
+            const subject = input.dataset.subject;
+
+            if (!input.value) {
+                isValid = false;
+                emptyFields.push(subject);
+            } else {
+                const marks = parseInt(input.value);
+                if (marks < 0 || marks > 100 || isNaN(marks)) {
+                    isValid = false;
+                    invalidMarks.push(`${subject} - must be 0-100`);
+                }
+            }
+        });
+
+        if (!isValid) {
+            let message = 'Please fix the following issues:\n\n';
+
+            if (emptyFields.length > 0) {
+                message += 'Missing marks for:\n' + emptyFields.map(f => '  • ' + f).join('\n') + '\n\n';
+            }
+
+            if (invalidMarks.length > 0) {
+                message += 'Invalid marks:\n' + invalidMarks.map(f => '  • ' + f).join('\n');
+            }
+
+            alert(message);
+            return false;
+        }
+
+        // Submit via AJAX
+        const submitBtn = document.getElementById('submitBtn');
+        submitBtn.disabled = true;
+        const fd = new FormData(form);
+
+        fetch(window.location.href, {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            body: fd
+        })
+        .then(resp => resp.json())
+        .then(data => {
+            if (data && data.status === 'success') {
+                alert(data.message || 'Marks saved');
+                // redirect back to marks entry list
+                window.location.href = data.redirect || '{% url "exams:student_marks_entry" %}';
+            } else {
+                alert((data && data.message) || 'Error saving marks');
+            }
+        })
+        .catch(err => { console.error(err); alert('Unexpected error'); })
+        .finally(() => { submitBtn.disabled = false; });
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Result Detail{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+    <h3 class="mb-4">Result Detail</h3>
+    <table class="table table-bordered">
+        <tr><th>Student</th><td>{{ result.student_id.name }}</td></tr>
+        <tr><th>Exam</th><td>{{ result.exam_id.name }}</td></tr>
+        <tr><th>Subject</th><td>{{ result.subject_id.subject_name }}</td></tr>
+        <tr><th>Marks</th><td>{{ result.marks }}</td></tr>
+        <tr><th>Attendance</th><td>{{ result.attendance_status }}</td></tr>
+    </table>
+</div>
+{% endblock %}
+

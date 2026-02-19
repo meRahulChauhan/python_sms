@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}Choose Class{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <h2 class="text-center mb-4 fw-bold">
+        <i class="fas fa-users me-2"></i>Choose Class
+    </h2>
+
+    {% if classes %}
+    <div class="row justify-content-center mb-4">
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <form id="chooseForm" class="row g-3 align-items-end">
+                        <div class="col-12">
+                            <label for="examSelect" class="form-label fw-semibold">Select Exam</label>
+                            <select id="examSelect" class="form-select">
+                                <option value="">-- Latest Exam --</option>
+                                {% for exam in exams %}
+                                    <option value="{{ exam.pk }}">{{ exam.name }} ({{ exam.date|date:"d M Y" }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label for="classSelect" class="form-label fw-semibold">Select Class</label>
+                            <select id="classSelect" class="form-select form-select-lg">
+                                <option value="">-- Choose Class --</option>
+                                {% for cls in classes %}
+                                    <option value="{{ cls }}">{{ cls }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-12 text-end">
+                            <button id="goBtn" type="button" class="btn btn-primary btn-lg px-4">Open Schedule</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="row">
+        <div class="col-12 text-center text-muted">No classes found.</div>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const goBtn = document.getElementById('goBtn');
+    if (!goBtn) return;
+    goBtn.addEventListener('click', () => {
+        const cls = document.getElementById('classSelect').value;
+        const exam = document.getElementById('examSelect').value;
+        if (!cls) { alert('Please select a class.'); return; }
+        let url = `{% url 'exams:add_subject_schedule' 'CLASS_PLACEHOLDER' %}`.replace('CLASS_PLACEHOLDER', encodeURIComponent(cls));
+        if (exam) url += `?exam=${encodeURIComponent(exam)}`;
+        window.location.href = url;
+    });
+});
+</script>
+{% endblock %}
+

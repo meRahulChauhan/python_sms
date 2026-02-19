@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Student List{% endblock %}
+{% block content %}
+<div class="container">
+    <div class="card shadow-sm border-0">
+        <!-- Card Header -->
+        <div class="card-header bg-dark text-white text-center p-3">
+            <h1 class="h5">
+                <i class="fas fa-users me-2"></i>Student Info
+            </h1>
+            <p class="mb-0">
+                <i class="fas fa-user-check me-2"></i>Total Students: {{ st_count }}
+            </p>
+        </div>
+
+        <!-- Table -->
+        <div class="card-body p-2 ">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover align-middle ">
+                    <thead class="bg-dark ">
+                        <tr>
+                            <th scope="col"><i class="fas fa-list-ol"></i> S.No</th>
+                            <th scope="col"><i class="fas fa-id-card"></i> ID</th>
+                            <th scope="col"><i class="fas fa-user"></i> Name</th>
+                            <th scope="col"><i class="fas fa-chalkboard-teacher"></i> Class</th>
+                            <th scope="col"><i class="fas fa-envelope"></i> Email</th>
+                            <th scope="col"><i class="fas fa-edit"></i> Update</th>
+                            <th scope="col"><i class="fas fa-trash"></i> Discard</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for s in page_obj %}
+                        <tr>
+                            <th scope="row">{{ forloop.counter }}</th>
+                            <td class="fw-bold">{{ s.student_id }}</td>
+                            <td>
+                                <a href="{% url 'student:student_profile' s.student_id %}" class="text-decoration-none text-dark fw-bold">
+                                    <i class="fas fa-user-graduate me-1"></i>{{ s.name }}
+                                </a>
+                            </td>
+                            <td><i class="fas fa-book me-1"></i>{{ s.class_name }}</td>
+                            <td class="fw-bold">{{ s.email }}</td>
+                            <td>
+                                <a href="{% url 'student:student_update' s.pk %}" class="btn btn-sm btn-outline-light border-0 text-primary">
+                                    <i class="fas fa-pencil-alt me-1"></i>Update
+                                </a>
+                            </td>
+                            <td>
+                                <form action="{% url 'student:student_delete' s.pk %}" method="post">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-outline-danger border-0"
+                                        onclick="return confirm('Are you sure you want to delete {{ s.name }}?');">
+                                        <i class="fas fa-times-circle me-1"></i>Delete
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Pagination -->
+        <div class="card-footer text-center bg-dark text-white">
+            <nav aria-label="Page navigation">
+                <ul class="pagination justify-content-center mb-0">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link bg-white text-primary" href="?page=1">
+                            <i class="fas fa-angle-double-left"></i> First
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link bg-white text-primary" href="?page={{ page_obj.previous_page_number }}">
+                            <i class="fas fa-angle-left"></i> Previous
+                        </a>
+                    </li>
+                    {% endif %}
+                    <li class="page-item disabled">
+                        <span class="page-link bg-white text-dark">{{ page_obj.number }}/{{ page_obj.paginator.num_pages }}</span>
+                    </li>
+                    {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link bg-white text-primary" href="?page={{ page_obj.next_page_number }}">
+                            Next <i class="fas fa-angle-right"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link bg-white text-primary" href="?page={{ page_obj.paginator.num_pages }}">
+                            Last <i class="fas fa-angle-double-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Query Submitted{% endblock %}
+{% block content %}
+<div class="container my-4">
+  <div class="alert alert-success">Your query "{{ title }}" has been submitted. Thank you.</div>
+  <a class="btn btn-secondary" href="{% url 'user_table:view_user' %}">Back</a>
+</div>
+{% endblock %}

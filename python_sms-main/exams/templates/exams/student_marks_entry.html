@@ -1,0 +1,312 @@
+{% extends 'base.html' %}
+
+{% block title %}Add Student Marks{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-pen-alt me-2"></i>Add Marks for Student
+                    </h4>
+                </div>
+                <div class="card-body p-4">
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                                <i class="fas fa-check-circle me-2"></i>{{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+
+                    <form method="POST" id="markForm" novalidate>
+                        {% csrf_token %}
+                        
+                        <div class="form-grid">
+                            <div class="row mb-4">
+                                <div class="col-md-4">
+                                    <label for="id_class_name" class="form-label fw-bold">
+                                        <i class="fas fa-layer-group me-2"></i>Select Class
+                                        <span class="text-danger">*</span>
+                                    </label>
+                                    {{ form.class_name }}
+                                    {% if form.class_name.errors %}
+                                        <div class="text-danger small mt-2">
+                                            <i class="fas fa-exclamation-circle me-1"></i>{{ form.class_name.errors }}
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label for="id_student" class="form-label fw-bold">
+                                        <i class="fas fa-user-graduate me-2"></i>Select Student
+                                        <span class="text-danger">*</span>
+                                    </label>
+                                    {{ form.student }}
+                                    <small class="form-text text-muted d-block mt-1">
+                                        <i class="fas fa-info-circle me-1"></i>Students load based on class selection
+                                    </small>
+                                    {% if form.student.errors %}
+                                        <div class="text-danger small mt-2">
+                                            <i class="fas fa-exclamation-circle me-1"></i>{{ form.student.errors }}
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label for="id_exam" class="form-label fw-bold">
+                                        <i class="fas fa-file-alt me-2"></i>Select Exam
+                                        <span class="text-danger">*</span>
+                                    </label>
+                                    {{ form.exam }}
+                                    {% if form.exam.errors %}
+                                        <div class="text-danger small mt-2">
+                                            <i class="fas fa-exclamation-circle me-1"></i>{{ form.exam.errors }}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr class="my-4">
+
+                        <!-- Students list will render here after selecting class -->
+                        <div id="studentsList" class="mt-4"></div>
+
+                        <div class="action-buttons mt-4">
+                            <div class="d-grid gap-2 d-sm-flex">
+                                <button type="submit" class="btn btn-success btn-lg flex-sm-grow-1">
+                                    <i class="fas fa-arrow-right me-2"></i>Proceed to Add Marks
+                                </button>
+                                <a href="{% url 'exams:result_list' %}" class="btn btn-secondary btn-lg flex-sm-grow-1">
+                                    <i class="fas fa-times me-2"></i>Cancel
+                                </a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Info Card -->
+            <div class="card mt-4 border-start border-5 shadow-sm">
+                <div class="card-header bg-opacity-10 border-0">
+                    <h5 class="mb-0">
+                        <i class="fas fa-lightbulb me-2"></i>How to Use This Form
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <ol class="mb-0">
+                        <li class="mb-2">
+                            <strong>Select Class:</strong> 
+                            Choose the class you want to mark
+                        </li>
+                        <li class="mb-2">
+                            <strong>Select Student:</strong> 
+                            Pick a student from the dropdown (only students in selected class will appear)
+                        </li>
+                        <li class="mb-2">
+                            <strong>Select Exam:</strong> 
+                            Choose which exam's marks you want to enter
+                        </li>
+                        <li class="mb-2">
+                            <strong>Proceed:</strong> 
+                            Click the "Proceed" button to enter marks for all subjects
+                        </li>
+                        <li>
+                            <strong>Save:</strong> 
+                            Enter marks (0-200) and attendance for each subject, then save
+                        </li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const classSelect = document.getElementById('id_class_name') || document.getElementById('classSelect') || document.querySelector('select[name="class_name"]');
+    const studentSelect = document.getElementById('id_student') || document.getElementById('studentSelect') || document.querySelector('select[name="student"]');
+    const form = document.getElementById('markForm');
+    
+    // Apply Bootstrap classes
+    const formSelects = document.querySelectorAll('select');
+    formSelects.forEach(select => {
+        if (!select.classList.contains('form-select')) {
+            select.classList.add('form-select');
+        }
+    });
+    
+    // AJAX for loading students based on class
+    if (classSelect) {
+        classSelect.addEventListener('change', function() {
+            const className = this.value;
+            
+            // Clear student dropdown
+            studentSelect.innerHTML = '<option value="">-- Loading --</option>';
+            studentSelect.disabled = true;
+            
+            if (!className) {
+                studentSelect.innerHTML = '<option value="">-- Select a Class First --</option>';
+                studentSelect.disabled = false;
+                return;
+            }
+            
+            // Fetch students for selected class and render both dropdown and a students table
+            const examSelect = document.getElementById('id_exam') || document.querySelector('select[name="exam"]');
+            fetch(`{% url 'exams:get_students_by_class' %}?class_name=${encodeURIComponent(className)}`)
+                .then(response => response.json())
+                .then(data => {
+                    studentSelect.innerHTML = '<option value="">-- Select Student --</option>';
+
+                    const listContainer = document.getElementById('studentsList');
+                    listContainer.innerHTML = '';
+
+                    if (data.students && data.students.length > 0) {
+                        // populate select
+                        data.students.forEach(student => {
+                            const option = document.createElement('option');
+                            option.value = student.id;
+                            option.textContent = `${student.name} (ID: ${student.id})`;
+                            studentSelect.appendChild(option);
+                        });
+                        studentSelect.disabled = false;
+
+                        // build a table of students with actions
+                        const table = document.createElement('table');
+                        table.className = 'table table-striped mt-3';
+                        table.innerHTML = `\
+                            <thead class="table-dark"><tr><th>#</th><th>Name</th><th>Action</th></tr></thead>\
+                            <tbody></tbody>`;
+                        const tbody = table.querySelector('tbody');
+
+                        data.students.forEach((student, idx) => {
+                            const tr = document.createElement('tr');
+                            const tdIdx = document.createElement('td'); tdIdx.textContent = idx + 1;
+                            const tdName = document.createElement('td'); tdName.textContent = student.name;
+                            const tdAction = document.createElement('td');
+
+                            // View/Add/Edit marks button — build URL at click time using current exam selection
+                            const viewBtn = document.createElement('a');
+                            viewBtn.className = 'btn btn-sm btn-primary me-2';
+                            viewBtn.href = '#';
+                            viewBtn.textContent = 'Add/Edit Marks';
+                            viewBtn.addEventListener('click', function(e) {
+                                const examValNow = examSelect ? examSelect.value : '';
+                                if (!examValNow) {
+                                    e.preventDefault();
+                                    alert('Please select an exam first.');
+                                    return;
+                                }
+                                // navigate to the per-student marks page
+                                window.location.href = `/marks/add-student/${student.id}/${examValNow}/`;
+                            });
+
+                            // Delete marks button
+                            const deleteBtn = document.createElement('button');
+                            deleteBtn.className = 'btn btn-sm btn-danger';
+                            deleteBtn.type = 'button';
+                            deleteBtn.textContent = 'Delete Marks';
+                            deleteBtn.dataset.studentId = student.id;
+
+                            tdAction.appendChild(viewBtn);
+                            tdAction.appendChild(deleteBtn);
+
+                            tr.appendChild(tdIdx);
+                            tr.appendChild(tdName);
+                            tr.appendChild(tdAction);
+                            tbody.appendChild(tr);
+                        });
+
+                        listContainer.appendChild(table);
+
+                        // attach delete handlers
+                        listContainer.querySelectorAll('button[data-student-id]').forEach(btn => {
+                            btn.addEventListener('click', function() {
+                                const sid = this.dataset.studentId;
+                                if (!confirm('Delete all marks for this student for the selected exam?')) return;
+
+                                // CSRF helper
+                                function getCookie(name) {
+                                    let cookieValue = null;
+                                    if (document.cookie && document.cookie !== '') {
+                                        const cookies = document.cookie.split(';');
+                                        for (let i = 0; i < cookies.length; i++) {
+                                            const cookie = cookies[i].trim();
+                                            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                                                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                                                break;
+                                            }
+                                        }
+                                    }
+                                    return cookieValue;
+                                }
+
+                                const csrftoken = getCookie('csrftoken');
+                                const examVal = examSelect ? examSelect.value : '';
+                                if (!examVal) { alert('Please select an exam first.'); return; }
+
+                                fetch(`{% url 'exams:delete_student_results' 0 0 %}`.replace('/0/0/', `/${sid}/${examVal}/`), {
+                                    method: 'POST',
+                                    headers: {
+                                        'X-CSRFToken': csrftoken,
+                                        'Accept': 'application/json',
+                                    }
+                                })
+                                .then(r => r.json())
+                                .then(resp => {
+                                    alert(`Deleted ${resp.deleted} result(s)`);
+                                    // remove row from table
+                                    this.closest('tr').remove();
+                                })
+                                .catch(err => { console.error(err); alert('Error deleting marks'); });
+                            });
+                        });
+
+                    } else {
+                        const option = document.createElement('option');
+                        option.textContent = '❌ No students in this class';
+                        option.disabled = true;
+                        studentSelect.appendChild(option);
+                        studentSelect.disabled = true;
+
+                        const listContainer = document.getElementById('studentsList');
+                        listContainer.innerHTML = '<div class="alert alert-warning">No students in this class.</div>';
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading students:', error);
+                    studentSelect.innerHTML = '<option value="">⚠️ Error loading students</option>';
+                    studentSelect.disabled = true;
+                });
+        });
+    }
+
+    // Form validation
+    form.addEventListener('submit', function(e) {
+        if (!classSelect.value) {
+            e.preventDefault();
+            alert('❌ Please select a class');
+            classSelect.focus();
+            return false;
+        }
+        
+        if (!studentSelect.value) {
+            e.preventDefault();
+            alert('❌ Please select a student');
+            studentSelect.focus();
+            return false;
+        }
+        
+        if (!document.getElementById('id_exam').value) {
+            e.preventDefault();
+            alert('❌ Please select an exam');
+            return false;
+        }
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>{% block title %} ManageStudent {% endblock %}</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-orange: #ff4500;
+            --sidebar-bg: #1a1d20;
+            --main-bg: #f4f7f6;
+            --sidebar-width: 280px;
+            --text-light: #333333;
+            --text-dark: #ffffff;
+        }
+
+        [data-bs-theme="dark"] {
+            --primary-orange: #ff5722;
+            --sidebar-bg: #0d0f12;
+            --main-bg: #1a1d20;
+            --text-light: #ffffff;
+            --text-dark: #e0e0e0;
+            color-scheme: dark;
+        }
+
+        body {
+            background-color: var(--main-bg);
+            color: var(--text-light);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        /* Light Mode Defaults */
+        [data-bs-theme="light"] body {
+            background-color: #ffffff;
+            color: #333333;
+        }
+
+        [data-bs-theme="light"] h1,
+        [data-bs-theme="light"] h2,
+        [data-bs-theme="light"] h3,
+        [data-bs-theme="light"] h4,
+        [data-bs-theme="light"] h5,
+        [data-bs-theme="light"] h6 {
+            color: #333333;
+        }
+
+        [data-bs-theme="light"] .card,
+        [data-bs-theme="light"] .content-card {
+            background-color: #ffffff;
+            color: #333333;
+            border-color: #e0e0e0;
+        }
+
+        [data-bs-theme="light"] a {
+            color: #0056b3;
+        }
+
+        [data-bs-theme="light"] a:hover {
+            color: #003d82;
+        }
+
+        /* Dark Mode Text Colors */
+        [data-bs-theme="dark"] h1,
+        [data-bs-theme="dark"] h2,
+        [data-bs-theme="dark"] h3,
+        [data-bs-theme="dark"] h4,
+        [data-bs-theme="dark"] h5,
+        [data-bs-theme="dark"] h6 {
+            color: #ffffff;
+        }
+
+        [data-bs-theme="dark"] a {
+            color: #64b5f6;
+        }
+
+        [data-bs-theme="dark"] a:hover {
+            color: #90caf9;
+        }
+
+        [data-bs-theme="dark"] .text-muted {
+            color: #b0b0b0 !important;
+        }
+
+        [data-bs-theme="dark"] .btn-outline-primary {
+            color: #64b5f6;
+            border-color: #64b5f6;
+        }
+
+        [data-bs-theme="dark"] .btn-outline-primary:hover {
+            background-color: #64b5f6;
+            border-color: #64b5f6;
+        }
+
+        [data-bs-theme="dark"] .table {
+            color: #e0e0e0;
+            border-color: #444444;
+        }
+
+        [data-bs-theme="dark"] .table-striped tbody tr:nth-of-type(odd) {
+            background-color: rgba(255, 255, 255, 0.02);
+        }
+
+        [data-bs-theme="dark"] .form-control,
+        [data-bs-theme="dark"] .form-select {
+            background-color: #2d2d2d;
+            color: #ffffff;
+            border-color: #444444;
+        }
+
+        [data-bs-theme="dark"] .form-control:focus,
+        [data-bs-theme="dark"] .form-select:focus {
+            background-color: #333333;
+            color: #ffffff;
+            border-color: #ff5722;
+        }
+
+        [data-bs-theme="dark"] .alert {
+            background-color: #2d2d2d;
+            color: #e0e0e0;
+            border-color: #444444;
+        }
+
+        [data-bs-theme="dark"] .btn-primary {
+            background-color: #1976d2;
+        }
+
+        [data-bs-theme="dark"] .btn-primary:hover {
+            background-color: #1565c0;
+        }
+
+        [data-bs-theme="light"] input::placeholder {
+            color: #999999;
+        }
+
+        /* Bootstrap Theme-Aware Color Overrides */
+        [data-bs-theme="light"] .bg-dark {
+            background-color: #333333 !important;
+            color: #ffffff;
+        }
+
+        [data-bs-theme="light"] .bg-dark.text-white {
+            color: #ffffff !important;
+        }
+
+        [data-bs-theme="light"] .bg-light {
+            background-color: #f8f9fa !important;
+            color: #333333;
+        }
+
+        [data-bs-theme="dark"] .bg-light {
+            background-color: #3a3a3a !important;
+            color: #e0e0e0;
+        }
+
+        [data-bs-theme="light"] .table-dark {
+            background-color: #333333 !important;
+            color: #ffffff !important;
+        }
+
+        [data-bs-theme="light"] .table-dark thead {
+            background-color: #1a1a1a !important;
+        }
+
+        [data-bs-theme="light"] .table-dark th,
+        [data-bs-theme="light"] .table-dark td {
+            color: #ffffff !important;
+            border-color: #555555 !important;
+        }
+
+        [data-bs-theme="light"] .card {
+            background-color: #ffffff;
+            color: #333333;
+            border-color: #e0e0e0;
+        }
+
+        [data-bs-theme="light"] .card-header {
+            background-color: #f8f9fa;
+            color: #333333;
+            border-color: #e0e0e0;
+        }
+
+        [data-bs-theme="dark"] .bg-dark {
+            background-color: #1a1a1a !important;
+        }
+
+        [data-bs-theme="dark"] .table-dark {
+            background-color: #2d2d2d !important;
+            color: #e0e0e0 !important;
+        }
+
+        [data-bs-theme="dark"] .table-dark thead {
+            background-color: #1a1a1a !important;
+        }
+
+        [data-bs-theme="dark"] .table-dark th,
+        [data-bs-theme="dark"] .table-dark td {
+            color: #e0e0e0 !important;
+            border-color: #444444 !important;
+        }
+
+        [data-bs-theme="dark"] .card-header {
+            background-color: #2d2d2d;
+            color: #e0e0e0;
+            border-color: #444444;
+        }
+
+        [data-bs-theme="dark"] .card-body {
+            background-color: #2d2d2d;
+            color: #e0e0e0;
+        }
+
+        /* Bootstrap Text Utility Classes - Adaptive */
+        [data-bs-theme="light"] .text-dark {
+            color: #333333 !important;
+        }
+
+        [data-bs-theme="dark"] .text-dark {
+            color: #e0e0e0 !important;
+        }
+
+        [data-bs-theme="light"] .text-secondary {
+            color: #6c757d !important;
+        }
+
+        [data-bs-theme="dark"] .text-secondary {
+            color: #b0b0b0 !important;
+        }
+
+        [data-bs-theme="light"] .text-primary {
+            color: #0056b3 !important;
+        }
+
+        [data-bs-theme="dark"] .text-primary {
+            color: #64b5f6 !important;
+        }
+
+        [data-bs-theme="light"] .text-danger {
+            color: #dc3545 !important;
+        }
+
+        [data-bs-theme="dark"] .text-danger {
+            color: #ff6b6b !important;
+        }
+
+        [data-bs-theme="light"] .text-success {
+            color: #198754 !important;
+        }
+
+        [data-bs-theme="dark"] .text-success {
+            color: #81c784 !important;
+        }
+
+        /* Alert Styling */
+        [data-bs-theme="light"] .alert-info {
+            background-color: #e7f3ff;
+            color: #004085;
+            border-color: #b3d9ff;
+        }
+
+        [data-bs-theme="dark"] .alert-info {
+            background-color: #1e3a5f;
+            color: #64b5f6;
+            border-color: #2d5a8a;
+        }
+
+        [data-bs-theme="light"] .alert-warning {
+            background-color: #fff3cd;
+            color: #856404;
+            border-color: #ffeeba;
+        }
+
+        [data-bs-theme="dark"] .alert-warning {
+            background-color: #5f4a1a;
+            color: #ffb74d;
+            border-color: #8a6b2d;
+        }
+
+        [data-bs-theme="light"] .alert-danger {
+            background-color: #f8d7da;
+            color: #721c24;
+            border-color: #f5c6cb;
+        }
+
+        [data-bs-theme="dark"] .alert-danger {
+            background-color: #5f1f1f;
+            color: #ff6b6b;
+            border-color: #8a2d2d;
+        }
+
+        [data-bs-theme="light"] .alert-success {
+            background-color: #d4edda;
+            color: #155724;
+            border-color: #c3e6cb;
+        }
+
+        [data-bs-theme="dark"] .alert-success {
+            background-color: #1f5f2f;
+            color: #81c784;
+            border-color: #2d8a42;
+        }
+
+        /* Button Styling */
+        [data-bs-theme="light"] .btn-dark {
+            background-color: #333333;
+            border-color: #333333;
+        }
+
+        [data-bs-theme="light"] .btn-dark:hover {
+            background-color: #1a1a1a;
+            border-color: #1a1a1a;
+        }
+
+        [data-bs-theme="dark"] .btn-dark {
+            background-color: #4a4a4a;
+            border-color: #4a4a4a;
+        }
+
+        [data-bs-theme="dark"] .btn-dark:hover {
+            background-color: #5a5a5a;
+            border-color: #5a5a5a;
+        }
+
+        /* Badge Styling */
+        [data-bs-theme="light"] .badge {
+            color: #ffffff;
+        }
+
+        [data-bs-theme="dark"] .badge {
+            color: #ffffff;
+        }
+
+        /* Breadcrumb */
+        [data-bs-theme="dark"] .breadcrumb {
+            background-color: #2d2d2d;
+        }
+
+        [data-bs-theme="dark"] .breadcrumb-item.active {
+            color: #e0e0e0;
+        }
+
+        /* Modal/Dialog */
+        [data-bs-theme="dark"] .modal-content {
+            background-color: #2d2d2d;
+            color: #e0e0e0;
+            border-color: #444444;
+        }
+
+        [data-bs-theme="dark"] .modal-header {
+            background-color: #1a1a1a;
+            border-bottom-color: #444444;
+        }
+
+        /* Sidebar Logic */
+        @media (min-width: 992px) {
+            .sidebar-wrapper {
+                width: var(--sidebar-width);
+                position: fixed;
+                top: 0;
+                left: 0;
+                height: 100vh;
+                z-index: 1000;
+                background: var(--sidebar-bg);
+                overflow-y: auto;
+            }
+            .main-content {
+                margin-left: var(--sidebar-width);
+                padding: 2rem;
+                min-height: 100vh;
+                width: 100%;
+            }
+            .navbar-mobile { display: none !important; }
+        }
+
+        @media (max-width: 991.98px) {
+            .main-content {
+                padding: 1rem;
+                margin-top: 65px;
+                width: 100%;
+                min-height: 100vh;
+            }
+            .sidebar-wrapper { display: none !important; }
+        }
+
+        /* Responsive Mobile Navbar */
+        .navbar-mobile {
+            background: var(--sidebar-bg);
+            height: 70px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            border-bottom: 2px solid var(--primary-orange);
+        }
+
+        [data-bs-theme="light"] .navbar-mobile {
+            background-color: #ffffff;
+            border-bottom-color: var(--primary-orange);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+        }
+
+        .navbar-mobile .container-fluid {
+            padding: 1rem 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .navbar-mobile .navbar-brand {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin: 0;
+            white-space: nowrap;
+        }
+
+        [data-bs-theme="light"] .navbar-mobile .navbar-brand {
+            color: #333333 !important;
+        }
+
+        [data-bs-theme="dark"] .navbar-mobile .navbar-brand {
+            color: #ffffff !important;
+        }
+
+        .navbar-mobile .navbar-toggler {
+            padding: 0.25rem 0.5rem;
+            border: none;
+        }
+
+        .navbar-mobile .navbar-toggler:focus {
+            box-shadow: none;
+            outline: 2px solid var(--primary-orange);
+        }
+
+        /* Nav Styling */
+        .nav-link-custom {
+            color: #adb5bd;
+            display: flex;
+            align-items: center;
+            padding: 0.7rem 1.5rem;
+            text-decoration: none;
+            transition: 0.2s;
+            border-left: 4px solid transparent;
+            font-size: 0.95rem;
+        }
+
+        .nav-link-custom i {
+            width: 25px;
+            font-size: 1rem;
+            color: var(--primary-orange);
+        }
+
+        .nav-link-custom:hover, .nav-link-custom.active {
+            color: white;
+            background: rgba(255, 255, 255, 0.05);
+            border-left-color: var(--primary-orange);
+        }
+
+        .nav-category {
+            padding: 1.2rem 1.5rem 0.4rem;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            color: #6c757d;
+            font-weight: 700;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            margin-bottom: 5px;
+        }
+
+        .content-card {
+            background: white;
+            border-radius: 12px;
+            border: none;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            min-height: auto;
+            padding: 2rem 1.5rem;
+            color: #333333;
+            transition: background-color 0.3s ease, color 0.3s ease;
+            width: 100%;
+        }
+
+        .navbar-mobile {
+            background: var(--sidebar-bg);
+            height: 70px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Dark Mode Support */
+        [data-bs-theme="dark"] .content-card {
+            background: #2d2d2d;
+            color: #e0e0e0;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        [data-bs-theme="dark"] .nav-link-custom {
+            color: #b0b0b0;
+        }
+
+        [data-bs-theme="dark"] .nav-link-custom:hover,
+        [data-bs-theme="dark"] .nav-link-custom.active {
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        [data-bs-theme="dark"] .navbar-brand {
+            color: #ffffff !important;
+        }
+
+        [data-bs-theme="dark"] .offcanvas {
+            background-color: #1a1d20 !important;
+            color: #e0e0e0;
+        }
+
+        [data-bs-theme="dark"] .offcanvas-header {
+            border-bottom-color: #444444 !important;
+        }
+
+        [data-bs-theme="light"] .offcanvas {
+            background-color: #ffffff !important;
+            color: #333333;
+        }
+
+        [data-bs-theme="light"] .offcanvas-header {
+            border-bottom-color: #e0e0e0 !important;
+        }
+
+        /* Theme Toggle Button */
+        .theme-toggle-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 0.5rem 0.75rem;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+        }
+
+        [data-bs-theme="light"] .theme-toggle-btn {
+            color: #333333;
+        }
+
+        [data-bs-theme="light"] .theme-toggle-btn:hover {
+            background: rgba(0, 0, 0, 0.08);
+        }
+
+        [data-bs-theme="dark"] .theme-toggle-btn {
+            color: #ffffff;
+        }
+
+        [data-bs-theme="dark"] .theme-toggle-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .theme-toggle-btn i {
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+        }
+
+        /* Offcanvas Mobile Menu Enhancement */
+        .offcanvas {
+            transition: transform 0.3s ease;
+        }
+
+        [data-bs-theme="dark"] .offcanvas .btn-close {
+            color: #ffffff;
+        }
+
+        [data-bs-theme="light"] .offcanvas .btn-close {
+            color: #333333;
+        }
+
+        /* Responsive Container Fluid */
+        .container-fluid {
+            width: 100%;
+            padding-right: 1rem;
+            padding-left: 1rem;
+        }
+
+        @media (min-width: 576px) {
+            .container-fluid {
+                padding-right: 1.5rem;
+                padding-left: 1.5rem;
+            }
+        }
+
+        /* Ensure proper spacing on all screen sizes */
+        @media (max-width: 576px) {
+            .content-card {
+                padding: 1rem;
+            }
+            .navbar-mobile .navbar-brand {
+                font-size: 1.1rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <nav class="navbar navbar-dark fixed-top navbar-mobile d-lg-none">
+        <div class="container-fluid">
+            <button class="navbar-toggler border-0" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileMenu">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <a class="navbar-brand fw-bold" href="#"><i class="fas fa-school text-danger me-2"></i>M-STUDENT</a>
+            <button class="theme-toggle-btn" id="themeToggleMobile" title="Toggle Theme">
+                <i class="fas fa-moon"></i>
+            </button>
+        </div>
+    </nav>
+
+    <div class="sidebar-wrapper d-none d-lg-block">
+        <div class="py-4 px-4 border-bottom border-secondary mb-2 d-flex justify-content-between align-items-center">
+            <h4 class="text-white fw-bold mb-0"><i class="fas fa-school text-danger me-2"></i>M-STUDENT</h4>
+            <button class="theme-toggle-btn text-white" id="themeToggleSidebar" title="Toggle Theme">
+                <i class="fas fa-moon"></i>
+            </button>
+        </div>
+        
+        <div class="nav-category">Admin</div>
+        <a href="{% url 'admins:board_list' %}" class="nav-link-custom"><i class="fas fa-chalkboard"></i> Educational Board</a>
+        <a href="{% url 'admins:year_view' %}" class="nav-link-custom"><i class="fas fa-calendar-alt"></i> Educational Year</a>
+        <a href="{% url 'admins:exam_view' %}" class="nav-link-custom"><i class="fas fa-file-alt"></i> Exams List</a>
+
+        <div class="nav-category">Student</div>
+        <a href="{% url 'student:attendence_link' %}" class="nav-link-custom"><i class="fas fa-check-circle"></i> Attendance</a>
+        <a href="{% url 'student:student_link' %}" class="nav-link-custom"><i class="fas fa-users"></i> Student List</a>
+        <a href="{% url 'student:add_student' %}" class="nav-link-custom"><i class="fas fa-user-plus"></i> New Admission</a>
+
+        <div class="nav-category">Teacher</div>
+        <a href="{% url 'teacher:teacher_view' %}" class="nav-link-custom"><i class="fas fa-user-tie"></i> Teachers List</a>
+
+        <div class="nav-category">Exams & Grading</div>
+        <a href="{% url 'exams:result_list' %}" class="nav-link-custom"><i class="fas fa-graduation-cap"></i> Grade / Result</a>
+        <a href="{% url 'exams:student_marks_entry' %}" class="nav-link-custom"><i class="fas fa-pen-alt"></i> Add Marks</a>
+        <a href="{% url 'exams:generate_admit_cards' %}" class="nav-link-custom"><i class="fas fa-id-card"></i> Admit Card</a>
+
+        <div class="nav-category">Requests & Settings</div>
+        <a href="{% url 'user_table:query_list' %}" class="nav-link-custom"><i class="fas fa-comments"></i> Query List</a>
+        <a href="{% url 'user_table:view_user' %}" class="nav-link-custom"><i class="fas fa-table"></i> User Table</a>
+    </div>
+
+    <div class="offcanvas offcanvas-start bg-dark text-white d-lg-none" tabindex="-1" id="mobileMenu">
+        <div class="offcanvas-header border-bottom border-secondary">
+            <h5 class="offcanvas-title fw-bold">MENU</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
+        </div>
+        <div class="offcanvas-body p-0">
+            <div class="nav-category">Admin</div>
+            <a href="{% url 'admins:board_list' %}" class="nav-link-custom"><i class="fas fa-chalkboard"></i> Educational Board</a>
+            <a href="{% url 'admins:year_view' %}" class="nav-link-custom"><i class="fas fa-calendar-alt"></i> Educational Year</a>
+            <a href="{% url 'admins:exam_view' %}" class="nav-link-custom"><i class="fas fa-file-alt"></i> Exams List</a>
+
+            <div class="nav-category">Student</div>
+            <a href="{% url 'student:attendence_link' %}" class="nav-link-custom"><i class="fas fa-check-circle"></i> Attendance</a>
+            <a href="{% url 'student:student_link' %}" class="nav-link-custom"><i class="fas fa-users"></i> Student List</a>
+            <a href="{% url 'student:add_student' %}" class="nav-link-custom"><i class="fas fa-user-plus"></i> New Admission</a>
+
+            <div class="nav-category">Teacher</div>
+            <a href="{% url 'teacher:teacher_view' %}" class="nav-link-custom"><i class="fas fa-user-tie"></i> Teachers List</a>
+
+            <div class="nav-category">Exams & Grading</div>
+            <a href="{% url 'exams:result_list' %}" class="nav-link-custom"><i class="fas fa-graduation-cap"></i> Grade / Result</a>
+            <a href="{% url 'exams:student_marks_entry' %}" class="nav-link-custom"><i class="fas fa-pen-alt"></i> Add Marks</a>
+            <a href="{% url 'exams:generate_admit_cards' %}" class="nav-link-custom"><i class="fas fa-id-card"></i> Admit Card</a>
+
+            <div class="nav-category">Requests & Settings</div>
+            <a href="{% url 'user_table:query_list' %}" class="nav-link-custom"><i class="fas fa-comments"></i> Query List</a>
+            <a href="{% url 'user_table:view_user' %}" class="nav-link-custom"><i class="fas fa-table"></i> User Table</a>
+            
+            <div class="p-4">
+                <a href="/logout" class="btn btn-danger w-100">Logout</a>
+            </div>
+        </div>
+    </div>
+
+    <main class="main-content">
+        <div class="container-fluid">
+            <div class="content-card shadow-sm">
+                {% block content_links %}{% endblock %}
+                {% block content %}
+                    {% endblock %}
+            </div>
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // Dark/Light Mode Toggle
+        document.addEventListener('DOMContentLoaded', function() {
+            const html = document.documentElement;
+            const toggleBtnSidebar = document.getElementById('themeToggleSidebar');
+            const toggleBtnMobile = document.getElementById('themeToggleMobile');
+            
+            // Load saved theme from localStorage or default to light
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            html.setAttribute('data-bs-theme', savedTheme);
+            updateThemeIcon(savedTheme);
+            
+            function toggleTheme() {
+                const currentTheme = html.getAttribute('data-bs-theme');
+                const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+                
+                html.setAttribute('data-bs-theme', newTheme);
+                localStorage.setItem('theme', newTheme);
+                updateThemeIcon(newTheme);
+            }
+            
+            function updateThemeIcon(theme) {
+                const icon = theme === 'light' ? 'fa-moon' : 'fa-sun';
+                if (toggleBtnSidebar) {
+                    toggleBtnSidebar.querySelector('i').className = `fas ${icon}`;
+                }
+                if (toggleBtnMobile) {
+                    toggleBtnMobile.querySelector('i').className = `fas ${icon}`;
+                }
+            }
+            
+            // Add click listeners
+            if (toggleBtnSidebar) toggleBtnSidebar.addEventListener('click', toggleTheme);
+            if (toggleBtnMobile) toggleBtnMobile.addEventListener('click', toggleTheme);
+        });
+    </script>
+</body>
+</html>

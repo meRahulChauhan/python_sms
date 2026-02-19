@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+
+{% block title %}Add Marks for Related Students{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow-lg">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="fas fa-marks-pen"></i> Add Marks for Related Students</h4>
+                </div>
+                <div class="card-body">
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+
+                    <form method="POST">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label for="exam" class="form-label">Select Exam <span class="text-danger">*</span></label>
+                            <select name="exam" id="exam" class="form-select" required>
+                                <option value="">-- Choose Exam --</option>
+                                {% for exam in exams %}
+                                    <option value="{{ exam.pk }}">{{ exam.name }} ({{ exam.date|date:"d/m/Y" }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="subject" class="form-label">Select Subject <span class="text-danger">*</span></label>
+                            <select name="subject" id="subject" class="form-select" required>
+                                <option value="">-- Choose Subject --</option>
+                                {% for subject in subjects %}
+                                    <option value="{{ subject.pk }}">{{ subject.subject_name }} (Class: {{ subject.class_name }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="class_name" class="form-label">Select Class <span class="text-danger">*</span></label>
+                            <select name="class_name" id="class_name" class="form-select" required>
+                                <option value="">-- Choose Class --</option>
+                                {% for class_code, class_name in class_choices %}
+                                    <option value="{{ class_code }}">{{ class_name }}</option>
+                                {% endfor %}
+                            </select>
+                            <small class="form-text text-muted">
+                                Note: Please select a class that matches the selected subject's class.
+                            </small>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="fas fa-arrow-right"></i> Proceed to Add Marks
+                            </button>
+                            <a href="{% url 'exams:result_list' %}" class="btn btn-secondary">
+                                <i class="fas fa-times"></i> Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .card {
+        border: none;
+        border-radius: 10px;
+    }
+    .card-header {
+        border-radius: 10px 10px 0 0;
+        padding: 1.5rem;
+    }
+    .form-label {
+        font-weight: 600;
+        color: #333;
+    }
+    .btn {
+        font-weight: 600;
+        border-radius: 5px;
+    }
+</style>
+{% endblock %}

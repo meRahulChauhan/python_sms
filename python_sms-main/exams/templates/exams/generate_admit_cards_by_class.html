@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}Generate Admit Cards by Class{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <h2 class="text-center mb-4 fw-bold">
+        <i class="fas fa-id-card me-2"></i>Generate Admit Cards by Class
+    </h2>
+
+    <div class="card shadow-lg border-0">
+        <div class="card-body p-4">
+            <form method="post">
+                {% csrf_token %}
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label for="exam" class="form-label"><strong>Select Exam</strong></label>
+                        <select name="exam" id="exam" class="form-select" required>
+                            <option value="">-- Choose Exam --</option>
+                            {% for exam in exams %}
+                                <option value="{{ exam.pk }}">{{ exam.name }} ({{ exam.date|date:"d M Y" }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="class_name" class="form-label"><strong>Select Class</strong></label>
+                        <select name="class_name" id="class_name" class="form-select" required>
+                            <option value="">-- Choose Class --</option>
+                            {% for cls in classes %}
+                                <option value="{{ cls }}">{{ cls }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="text-center mt-4">
+                    <button type="submit" class="btn btn-success btn-lg px-5">
+                        <i class="fas fa-print me-2"></i>Generate Admit Cards
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}No Exam Available{% endblock %}
+
+{% block content %}
+<div class="container my-5 text-center">
+    <div class="alert alert-warning">
+        <h3>No Exam Found</h3>
+        <p>There are currently no exams created in the system.</p>
+        <p><strong>Student:</strong> {{ student.name }} ({{ student.get_class_name_display }})</p>
+    </div>
+
+    {% if request.user.is_staff %}
+    <a href="{% url 'admin:admin__exam_add' %}" class="btn btn-primary btn-lg">
+        ➕ Create New Exam
+    </a>
+    {% endif %}
+
+    <a href="javascript:history.back()" class="btn btn-secondary btn-lg ms-3">
+        ← Go Back
+    </a>
+</div>
+{% endblock %}

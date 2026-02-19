@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Add Result{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-4">
+            <h3 class="text-center fw-bold mb-4">
+                <i class="fas fa-edit me-2"></i>
+                Add Result for {{ student.name }} (Class {{ student.class_name }}) - {{ exam.name }}
+            </h3>
+
+            <p><strong>Subject:</strong> {{ subject.subject_name }}</p>
+            <p><strong>Student ID:</strong> {{ student.student_id }}</p>
+
+            <form method="post">
+                {% csrf_token %}
+                <div class="mb-3">
+                    {{ form.marks.label_tag }} {{ form.marks }}
+                </div>
+                <div class="mb-3">
+                    {{ form.attendance_status.label_tag }} {{ form.attendance_status }}
+                </div>
+                <button type="submit" class="btn btn-success">
+                    <i class="fas fa-save me-2"></i> Save Result
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block title %}View Admit Cards{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <h2 class="text-center mb-4 fw-bold">
+        <i class="fas fa-id-card me-2"></i>Admit Cards
+    </h2>
+
+    {% if admit_cards %}
+    <div class="table-responsive">
+        <table class="table table-bordered table-striped align-middle">
+            <thead class="table-dark">
+                <tr>
+                    <th>#</th>
+                    <th>Student</th>
+                    <th>Class</th>
+                    <th>Exam</th>
+                    <th>Admit Card</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for card in admit_cards %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td>{{ card.student_id.name }}</td>
+                    <td>{{ card.student_id.class_name }}</td>
+                    <td>{{ card.exam_id.name }}</td>
+                    <td>
+                        {% if card.student_id and card.exam_id %}
+                            <a href="{% url 'exams:view_admit_card' student_id=card.student_id.pk exam_id=card.exam_id.pk %}" 
+                               class="btn btn-outline-primary btn-sm">
+                                <i class="fas fa-eye me-1"></i> View
+                            </a>
+                        {% else %}
+                            <span class="text-muted">Invalid Admit Card</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <div class="alert alert-warning text-center">
+            <i class="fas fa-exclamation-circle me-2"></i>No admit cards available.
+        </div>
+    {% endif %}
+</div>
+
+<style>
+    .table th, .table td {
+        text-align: center;
+        vertical-align: middle;
+    }
+</style>
+{% endblock %}
+

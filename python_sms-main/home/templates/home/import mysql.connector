@@ -1,0 +1,71 @@
+import mysql.connector
+
+# Connect to the database
+mydb = mysql.connector.connect(
+  host="localhost",
+  user="username",
+  password="password",
+  database="database_name"
+)
+
+# Create a cursor
+mycursor = mydb.cursor()
+
+# Get the username from the user
+username = input("Enter username: ")
+
+# Check if the username exists in the database
+sql = "SELECT username FROM users WHERE username = %s"
+mycursor.execute(sql, (username,))
+
+# Get the number of rows returned by the query
+num_rows = mycursor.rowcount
+
+# If the number of rows is greater than 0, the username exists
+if num_rows > 0:
+  print("Username already exists")
+else:
+  print("Username does not exist")
+
+# Close the cursor and the connection
+mycursor.close()
+mydb.close()
+
+
+import re
+
+def validate_user(username, minlen):
+"""Checks if the received username matches the required conditions."""
+if type(username) != str:
+    raise TypeError("username must be a string")
+if minlen < 1:
+    raise ValueError("minlen must be at least 1")
+
+# Usernames can't be shorter than minlen
+if len(username) < minlen:
+    return False
+# Usernames can only use letters, numbers, dots and underscores
+if not re.match('^[a-z0-9._]*$', username):
+    return False
+# Usernames can't begin with a number
+if username[0].isnumeric():
+    return False
+return True
+
+
+                                                                                                              YOU = RAHUL
+                                                 │
+                ┌────────────────────────────────┴────────────────────────────────┐
+       Mother’s side (Savita’s side)                                     Father’s side (Vijay’s side)
+                │                                                                │
+            Mother: SAVITA                                                Father: VIJAY
+                │                                                                │
+          Savita’s Sister (your Mausi)                                 Vijay’s Mother: RJ (your Dadi)
+                │                                                                │
+       Mausi’s Daughter: SARITA (your cousin)                       RJ’s Sister: MUKHIYA (your Dadi’s sister)
+                │                                                                │
+       Sarita’s Husband: B                                          Mukhiya’s Husband: RPM
+                │                                                                │
+          B’s Uncle: SWAMINATHAN                                    RPM’s Sister (Mukhiya’s sister-in-law)
+                │                                                                │
+      Swaminathan’s Daughter: PUSHPA                        RPM’s Sister’s Daughter: PUSHPA

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Result Report{% endblock %}
+
+{% block content %}
+<div class="container my-3">
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-3">
+
+            <!-- Student Info -->
+            <h5 class="text-center fw-bold mb-3">
+                {{ student.name }}
+            </h5>
+            <p class="text-center small mb-2">
+                ID: {{ student.student_id }} · Class: {{ student.class_name }}
+            </p>
+            <p class="text-center small mb-3">
+                Exam: {{ exam.name }} – {{ exam.date|date:"d M Y" }}
+            </p>
+
+            <!-- Subject-wise Results -->
+            <table class="table table-sm table-bordered text-center mb-3">
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>Subject</th>
+                        <th>Marks</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for res in results %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td>{{ res.subject }}</td>
+                        <td>
+                            {% if res.obtained_marks > res.total_marks %}
+                                {{ res.obtained_marks }}
+                            {% else %}
+                                {{ res.obtained_marks }}/{{ res.total_marks }}
+                            {% endif %}
+                        </td>
+                     </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <!-- Marks Summary -->
+            <div class="d-flex justify-content-around text-center mb-3">
+                <div>
+                    <strong>Obtain Marks</strong><br>
+                    {{ total_obtained }}
+                </div>
+                <div>
+                    <strong>Status</strong><br>
+                    {% if passed %}
+                        <span class="text-success">Pass</span>
+                    {% else %}
+                        <span class="text-danger">Fail</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Print Button -->
+            <div class="text-center mt-3">
+                <button class="btn btn-sm btn-primary" onclick="window.print()">
+                    <i class="fas fa-print me-1"></i> Print / Download
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Print-friendly CSS -->
+<style>
+@media print {
+    body * { visibility: hidden; }
+    .card, .card * { visibility: visible; }
+    .card { position: absolute; left: 0; top: 0; width: 100%; }
+    button { display: none; }
+}
+</style>
+{% endblock %}

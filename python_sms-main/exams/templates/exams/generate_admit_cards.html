@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block title %}Generate Admit Cards{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+    <h3 class="text-center mb-4 fw-bold">
+        <i class="fas fa-id-card me-2"></i>Generate Admit Cards
+    </h3>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-4">
+            <!-- Success/Error Messages -->
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %} alert-dismissible fade show small" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            <!-- Exam + Class Selection Form -->
+            <form method="post" class="mb-4">
+                {% csrf_token %}
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-7">
+                        <label for="exam" class="form-label fw-semibold"><i class="fas fa-file-alt me-1"></i>Select Exam</label>
+                        <select name="exam" id="exam" class="form-select" required>
+                            <option value="">-- Choose an Exam --</option>
+                            {% for exam in exams %}
+                                <option value="{{ exam.pk }}">{{ exam.name }} ({{ exam.date|date:"d M Y" }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-5">
+                        <label for="class_name" class="form-label fw-semibold"><i class="fas fa-users-class me-1"></i>Select Class</label>
+                        <select name="class_name" id="class_name" class="form-select">
+                            <option value="">All Classes</option>
+                            {% for c in classes %}
+                                <option value="{{ c }}">{{ c }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="d-grid mt-3">
+                    <button type="submit" id="generateBtn" class="btn btn-success btn-lg">
+                        <i class="fas fa-print me-2"></i>Generate Admit Cards for All Students
+                    </button>
+                </div>
+            </form>
+
+            <!-- Instructions -->
+            <div class="bg-light p-3 rounded small">
+                <h6 class="mb-2"><i class="fas fa-info-circle me-1"></i>Instructions</h6>
+                <ul class="list-unstyled mb-0">
+                    <li class="mb-1">Creates one admit card for <strong>every student</strong> in the selected exam.</li>
+                    <li class="mb-1">Duplicate entries are ignored — safe to run multiple times.</li>
+                    <li class="mb-0">View generated admit cards in <strong>Admin → AdmitCard</strong>.</li>
+                </ul>
+            </div>
+
+            <!-- Link to Add Subject Schedule -->
+            <div class="d-grid mt-4">
+                <a href="{% url 'exams:choose_class_for_schedule' %}" class="btn btn-primary">
+                    <i class="fas fa-calendar-plus me-2"></i>Add Subject Schedule
+                </a>
+            </div>
+            <div class="d-grid mt-4">
+                <a href="{% url 'exams:choose_class_for_view_admit_card' %}" class="btn btn-primary">
+                    <i class="fas fa-calendar-plus me-2"></i>View Admit Card
+                </a>
+            </div>
+            
+            <script>
+                document.addEventListener('DOMContentLoaded', function(){
+                    const classSelect = document.getElementById('class_name');
+                    const examSelect = document.getElementById('exam');
+                    const btn = document.getElementById('generateBtn');
+
+                    function updateButton() {
+                        const cls = classSelect ? classSelect.value : '';
+                        const examText = examSelect && examSelect.selectedOptions.length ? examSelect.selectedOptions[0].text : 'Selected Exam';
+                        if (!cls) {
+                            btn.innerHTML = '<i class="fas fa-print me-2"></i>Generate Admit Cards for All Classes';
+                        } else {
+                            btn.innerHTML = `<i class="fas fa-print me-2"></i>Generate Admit Cards for Class ${cls}`;
+                        }
+                    }
+
+                    if (classSelect) classSelect.addEventListener('change', updateButton);
+                    if (examSelect) examSelect.addEventListener('change', updateButton);
+                    updateButton();
+                });
+            </script>
+          
+            
+
+        </div>
+    </div>
+</div>
+{% endblock %}
+

@@ -1,0 +1,175 @@
+{% extends 'base.html' %}
+
+{% block title %}Add Marks for Students - {{ subject.subject_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-edit"></i> Add Marks for Related Students
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-3">
+                            <strong>Exam:</strong> <span class="badge bg-info">{{ exam.name }}</span>
+                        </div>
+                        <div class="col-md-3">
+                            <strong>Subject:</strong> <span class="badge bg-info">{{ subject.subject_name }}</span>
+                        </div>
+                        <div class="col-md-3">
+                            <strong>Class:</strong> <span class="badge bg-info">{{ class_name }}</span>
+                        </div>
+                        <div class="col-md-3">
+                            <strong>Total Students:</strong> <span class="badge bg-warning">{{ students.count }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card shadow-sm">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">Enter Marks for Each Student</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" id="marksForm">
+                        {% csrf_token %}
+                        
+                        <div class="table-responsive">
+                            <table class="table table-hover table-bordered">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width: 5%">S.No</th>
+                                        <th style="width: 25%">Student Name</th>
+                                        <th style="width: 20%">Student ID</th>
+                                        <th style="width: 25%">Marks (0-200)</th>
+                                        <th style="width: 25%">Attendance</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% if form.non_field_errors %}
+                                        <tr>
+                                            <td colspan="5" class="text-danger">
+                                                <strong>Form Errors:</strong>
+                                                {{ form.non_field_errors }}
+                                            </td>
+                                        </tr>
+                                    {% endif %}
+
+                                    {% for student in students %}
+                                        <tr>
+                                            <td>{{ forloop.counter }}</td>
+                                            <td><strong>{{ student.name }}</strong></td>
+                                            <td><code>{{ student.student_id }}</code></td>
+                                            <td>
+                                                {% with marks_field=form|get_item:"marks_"|add:student.pk %}
+                                                    {{ marks_field }}
+                                                    {% if marks_field.errors %}
+                                                        <div class="text-danger small">{{ marks_field.errors }}</div>
+                                                    {% endif %}
+                                                {% endwith %}
+                                            </td>
+                                            <td>
+                                                {% with attendance_field=form|get_item:"attendance_"|add:student.pk %}
+                                                    {{ attendance_field }}
+                                                    {% if attendance_field.errors %}
+                                                        <div class="text-danger small">{{ attendance_field.errors }}</div>
+                                                    {% endif %}
+                                                {% endwith %}
+                                            </td>
+                                        </tr>
+                                    {% empty %}
+                                        <tr>
+                                            <td colspan="5" class="text-center text-warning">
+                                                No students found in this class.
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="mt-4">
+                            <button type="submit" class="btn btn-success btn-lg me-2">
+                                <i class="fas fa-save"></i> Save All Marks
+                            </button>
+                            <a href="{% url 'exams:choose_exam_subject_for_marks' %}" class="btn btn-secondary btn-lg">
+                                <i class="fas fa-arrow-left"></i> Go Back
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .table th {
+        font-weight: 600;
+        vertical-align: middle;
+        background-color: #f8f9fa;
+    }
+    .table td {
+        vertical-align: middle;
+    }
+    .card {
+        border: none;
+        border-radius: 8px;
+    }
+    .form-control, .form-select {
+        border-radius: 4px;
+        border: 1px solid #ced4da;
+        padding: 0.5rem;
+        font-size: 0.95rem;
+    }
+    .form-control:focus, .form-select:focus {
+        border-color: #0d6efd;
+        box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+    }
+    .badge {
+        padding: 0.5rem 0.75rem;
+        font-size: 0.95rem;
+    }
+</style>
+
+<script>
+    // Custom template filter for dictionary access
+    document.addEventListener('DOMContentLoaded', function() {
+        // Render form fields properly for each student
+        const students = document.querySelectorAll('tbody tr');
+        const form = document.getElementById('marksForm');
+        
+        {% for student in students %}
+            const marksInput = form.querySelector('input[name="marks_{{ student.pk }}"]');
+            const attendanceInput = form.querySelector('select[name="attendance_{{ student.pk }}"]');
+            
+            if (marksInput) {
+                marksInput.classList.add('form-control');
+                marksInput.placeholder = 'Enter marks';
+            }
+            
+            if (attendanceInput) {
+                attendanceInput.classList.add('form-select');
+            }
+        {% endfor %}
+    });
+</script>
+{% endblock %}
+
